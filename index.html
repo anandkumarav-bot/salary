@@ -1,0 +1,45 @@
+<!DOCTYPE html>
+<html lang="kn">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ವೇತನ ದಾಖಲೆ · Salary Record</title>
+<meta name="color-scheme" content="light dark">
+<meta name="theme-color" content="#0f5a66">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icons/icon-192.png">
+<link rel="apple-touch-icon" href="icons/icon-180.png">
+<link rel="stylesheet" href="css/fonts.css">
+<link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+<header class="top">
+  <h1 id="ttl">ವೇತನ ದಾಖಲೆ</h1>
+  <button class="tb" id="langBtn" type="button">English</button>
+  <button class="tb ic" id="moreBtn" type="button" aria-label="More"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button>
+</header>
+<div class="stbar"><span class="dot demo" id="stDot"></span><span id="stLabel"></span></div>
+<main id="main"></main>
+<div class="sumbar" id="sumbar" hidden></div>
+<nav class="nav" id="nav" aria-label="Main"></nav>
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+<div class="modal" id="modal"></div>
+
+<script src="lib/xlsx.full.min.js"></script>
+<script src="lib/qrcode.js"></script>
+<script src="js/i18n.js"></script>
+<script src="js/calc.js"></script>
+<script src="js/personal.js"></script>
+<script src="js/store.js"></script>
+<script src="js/pdf.js"></script>
+<script src="js/face.js"></script>
+<script src="js/xlimport.js"></script>
+<script src="js/ui.js"></script>
+<script>
+  /* works offline once opened: sw.js keeps the app's files on the phone (the entries stay in the phone's storage, never in sw.js) */
+  if ('serviceWorker' in navigator && location.protocol === 'https:') {
+    window.addEventListener('load', () => { navigator.serviceWorker.register('sw.js').catch(() => { }); });
+  }
+</script>
+</body>
+</html>
