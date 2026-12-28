@@ -946,3 +946,4 @@ input.bad, .f input.bad { border-color: var(--dr); background: var(--warn-soft);
 input[type="time"] { min-height: 44px; }
 .cov { grid-template-columns: minmax(70px, 90px) minmax(0, 1fr) auto; }
 .cov .dots { flex-wrap: wrap; gap: 3px 4px; min-width: 0; }
+.pinwipe{margin-top:8px}.pinwipe summary{cursor:pointer;color:var(--dr);font-weight:600;font-size:14px;padding:6px 0}

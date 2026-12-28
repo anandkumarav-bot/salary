@@ -476,6 +476,10 @@
     return r.n;
   };
 
+  /* empties this app on this phone (only this app's own keys; the other apps on the same site are not touched). Used when the PIN is forgotten. */
+  Store.wipeHere = function () {
+    try { Object.keys(localStorage).filter(k => k.indexOf('salrec.') === 0).forEach(k => localStorage.removeItem(k)); } catch (e) { }
+  };
   Store.resetDemo = function () { replace(sample()); lsSet(LS_DEMO, S); };
 
   window.Store = Store;

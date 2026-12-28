@@ -2660,7 +2660,7 @@
   }
 
   /* ================= CALCULATORS, BACKUP, LOCK, RULE SETS (Update 2) ================= */
-  const APP_VER = '2.4';
+  const APP_VER = '2.5';
   /* a private copy that carries its owner's own salary history says so, instead of 'sample data' */
   const MINE = () => !!(window.PERSONAL_SEED && window.PERSONAL_SEED.hist) || !!S.own;
   const plGet = p => { const o = p.split('.').reduce((a, k) => (a == null ? a : a[k]), S.plan || {}); return o == null || o === '' ? '' : o; };
@@ -3715,27 +3715,34 @@
     const r = await pinTry(i.value); i.value = '';
     if (r.ok) { clearInterval(lockMsg.t); hideLock(); } else lockMsg(r);
   }
-  /* forgot the PIN: the date of birth and the date of joining of the profile take it off (the data stays); the same wait applies to wrong dates */
+  /* forgot the PIN (2.5): the phone's own fingerprint or screen lock, registered in Settings → attendance, takes the PIN off;
+     the dates of birth and joining no longer do, because people at the office can know them.
+     Without a registered fingerprint the only way in is to empty this app on this phone and restore a backup file:
+     the entries cannot be read that way, only removed. */
+  const hasFp = () => !!(S.profile && S.profile.fp && S.profile.fp.id);
   function pinForgotForm() {
     const el = $('#lockscr'); if (!el) return;
     clearInterval(lockMsg.t);
-    el.innerHTML = `<div class="lockbox"><h2>${esc(T('app'))}</h2><p>${T('pin_fg_text')}</p>
-      <label class="f"><span>${T('pin_fg_dob')}</span><input id="lk-dob" class="dmy" inputmode="numeric" autocomplete="off" placeholder="dd-mm-yyyy" maxlength="10"></label>
-      <label class="f"><span>${T('pin_fg_doj')}</span><input id="lk-doj" class="dmy" inputmode="numeric" autocomplete="off" placeholder="dd-mm-yyyy" maxlength="10"></label>
-      <button class="btn pri" data-act="pinrecover">${T('pin_fg_btn')}</button><button class="btn" data-act="pinfgback">${T('pin_back')}</button>
+    const fp = hasFp() && window.Auth && Auth.available();
+    el.innerHTML = `<div class="lockbox"><h2>${esc(T('app'))}</h2>
+      ${fp ? `<p>${T('pin_fp_text')}</p><button class="btn pri" data-act="pinfprecover">${T('pin_fp_btn')}</button>` : `<p>${T('pin_fp_none')}</p>`}
+      <details class="pinwipe"><summary>${T('pin_wipe_h')}</summary><p class="note">${T('pin_wipe_text')}</p>
+        <label class="f"><span>${T('pin_wipe_type')}</span><input id="lk-wipe" autocomplete="off" autocapitalize="characters"></label>
+        <button class="btn danger" data-act="pinwipe">${T('pin_wipe_btn')}</button></details>
+      <button class="btn" data-act="pinfgback">${T('pin_back')}</button>
       <p class="note" id="lk-msg" role="alert"></p></div>`;
     lockMsg({});
   }
-  async function pinRecover() {
-    const p = S.profile || {}, m = $('#lk-msg'); if (!m) return;
-    const w = pinWait(); if (w) return lockMsg({ wait: w });
-    if (!p.dob || !p.doj) { m.textContent = T('pin_fg_none'); return; }
-    const a = C.parseDMY(($('#lk-dob') || {}).value || ''), b = C.parseDMY(($('#lk-doj') || {}).value || '');
-    if (a && b && a === p.dob && b === p.doj) {
-      S.pin = ''; Store.touch('profile'); Store.save(); pinClear(); clearInterval(lockMsg.t); hideLock(); render(true); toast(T('pin_fg_done')); return;
-    }
-    pinMiss(); lockMsg({ wait: pinWait(), text: T('pin_fg_wrong') });
-    if (!pinWait()) m.textContent = T('pin_fg_wrong');
+  async function pinFpRecover() {
+    const m = $('#lk-msg'); if (!m || !hasFp()) return;
+    const r = await Auth.verify(S.profile.fp.id);
+    if (r.ok) { S.pin = ''; Store.touch('profile'); Store.save(); pinClear(); clearInterval(lockMsg.t); hideLock(); UI.tab = 'more'; UI.sub = 'backup'; render(); toast(T('pin_fg_done')); return; }
+    m.textContent = T(r.reason === 'fpblocked' ? 'pin_fp_cancel' : 'pin_fp_fail');
+  }
+  function pinWipe() {
+    const v = (($('#lk-wipe') || {}).value || '').trim().toUpperCase(), m = $('#lk-msg');
+    if (v !== 'RESET') { if (m) m.textContent = T('pin_wipe_word'); return; }
+    Store.wipeHere(); pinClear(); clearInterval(lockMsg.t); location.reload();
   }
 
   /* ---- department rule sets ---- */
@@ -4041,7 +4048,8 @@
       case 'unlock': doUnlock(); break;
       case 'pinforgot': pinForgotForm(); break;
       case 'pinfgback': showLock(); break;
-      case 'pinrecover': pinRecover(); break;
+      case 'pinfprecover': pinFpRecover(); break;
+      case 'pinwipe': pinWipe(); break;
       case 'pssave': presetSave(); break;
       case 'psapply': presetApply(v); break;
       case 'psdel': ask(T('ask_del'), () => { S.presets = S.presets.filter(x => x.id !== v); Store.touch('profile'); Store.save(); render(true); }); break;

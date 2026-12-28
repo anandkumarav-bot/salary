@@ -1834,15 +1834,20 @@ var K = {
   pin_wait: ["ಹಲವು ಬಾರಿ ತಪ್ಪಾಗಿದೆ. {s} ಸೆಕೆಂಡ್ ನಂತರ ಮತ್ತೆ ಪ್ರಯತ್ನಿಸಿ.", "Too many wrong tries. Try again in {s} seconds."],
   pin_forgot: ["PIN ಮರೆತೆ", "Forgot my PIN"],
   pin_back: ["ಹಿಂದೆ", "Back"],
-  pin_fg_text: ["ನಿಮ್ಮ ಜನ್ಮ ದಿನಾಂಕ ಮತ್ತು ಸೇವೆಗೆ ಸೇರಿದ ದಿನಾಂಕವನ್ನು (ಪ್ರೊಫೈಲ್‌ನಲ್ಲಿರುವಂತೆ) ಹಾಕಿ. ಸರಿಯಾಗಿದ್ದರೆ PIN ತೆಗೆಯಲಾಗುತ್ತದೆ, ಡೇಟಾ ಹಾಗೆಯೇ ಇರುತ್ತದೆ.", "Type your date of birth and date of joining service as they are in the profile. If they match, the PIN is removed and the data stays."],
-  pin_fg_dob: ["ಜನ್ಮ ದಿನಾಂಕ", "Date of birth"],
-  pin_fg_doj: ["ಸೇವೆಗೆ ಸೇರಿದ ದಿನಾಂಕ", "Date of joining service"],
-  pin_fg_btn: ["ದೃಢೀಕರಿಸಿ", "Confirm"],
-  pin_fg_wrong: ["ದಿನಾಂಕಗಳು ಹೊಂದುತ್ತಿಲ್ಲ.", "The dates do not match."],
-  pin_fg_none: ["ಪ್ರೊಫೈಲ್‌ನಲ್ಲಿ ಜನ್ಮ ಅಥವಾ ಸೇರಿದ ದಿನಾಂಕ ಇಲ್ಲ, ಹಾಗಾಗಿ ಈ ದಾರಿ ಸಾಧ್ಯವಿಲ್ಲ.", "The profile has no date of birth or joining, so this way is not possible."],
   pin_fg_done: ["PIN ತೆಗೆಯಲಾಗಿದೆ. ಬೇಕಾದರೆ More › ಬ್ಯಾಕಪ್ ನಲ್ಲಿ ಹೊಸ PIN ಹೊಂದಿಸಿ.", "PIN removed. Set a new one under More > Backup if you want."],
   gov_asprinted: ["ಆದೇಶ ಸಂಖ್ಯೆಗಳನ್ನು ಆದೇಶದಲ್ಲಿ ಮುದ್ರಿತವಾಗಿರುವಂತೆಯೇ ತೋರಿಸಲಾಗಿದೆ (ಕನ್ನಡ ಅಥವಾ ಇಂಗ್ಲಿಷ್), ಅಕ್ಷರ ಬದಲಿಸಿಲ್ಲ.", "Order numbers are shown exactly as printed on the order (in Kannada or English letters); the letters are not converted, so none is mis-quoted."],
   num_bad: ["ಇಲ್ಲಿ ಸಂಖ್ಯೆ ಮಾತ್ರ ಹಾಕಿ (ಉದಾ. 5000). ಹಳೆಯ ಮೊತ್ತವೇ ಉಳಿದಿದೆ.", "Type a number only (for example 5000). The earlier amount is kept."],
   num_neg: ["ಇಲ್ಲಿ ಋಣ (ಮೈನಸ್) ಸಂಖ್ಯೆ ಸಾಧ್ಯವಿಲ್ಲ. ಹಳೆಯ ಮೊತ್ತವೇ ಉಳಿದಿದೆ.", "A minus figure is not allowed here. The earlier amount is kept."],
-  num_big: ["ಈ ಸಂಖ್ಯೆ ತುಂಬ ದೊಡ್ಡದು; ಮತ್ತೊಮ್ಮೆ ನೋಡಿ. ಹಳೆಯ ಮೊತ್ತವೇ ಉಳಿದಿದೆ.", "That number is too large; please check it. The earlier amount is kept."]
+  num_big: ["ಈ ಸಂಖ್ಯೆ ತುಂಬ ದೊಡ್ಡದು; ಮತ್ತೊಮ್ಮೆ ನೋಡಿ. ಹಳೆಯ ಮೊತ್ತವೇ ಉಳಿದಿದೆ.", "That number is too large; please check it. The earlier amount is kept."],
+  /* 2.5: forgot PIN by fingerprint */
+  pin_fp_text: ["ಫೋನ್ ಲಾಕ್‌ನ ಬೆರಳಚ್ಚು (ಅಥವಾ ಫೋನ್‌ನ ಸ್ವಂತ PIN/ಪ್ಯಾಟರ್ನ್) ತೋರಿಸಿ. ಸರಿಯಾದರೆ ಆ್ಯಪ್‌ನ PIN ತೆಗೆಯಲಾಗುತ್ತದೆ, ಡೇಟಾ ಹಾಗೆಯೇ ಇರುತ್ತದೆ.", "Use the phone's fingerprint (or the phone's own PIN or pattern). If it matches, the app PIN is removed and the data stays."],
+  pin_fp_btn: ["ಬೆರಳಚ್ಚಿನಿಂದ ತೆರೆಯಿರಿ", "Open with fingerprint"],
+  pin_fp_none: ["ಈ ಫೋನ್‌ನಲ್ಲಿ ಬೆರಳಚ್ಚು ನೋಂದಣಿ ಆಗಿಲ್ಲ, ಹಾಗಾಗಿ PIN ಇಲ್ಲದೆ ಡೇಟಾ ತೆರೆಯಲು ದಾರಿ ಇಲ್ಲ. ಕೆಳಗಿನಂತೆ ಆ್ಯಪ್ ಖಾಲಿ ಮಾಡಿ ಬ್ಯಾಕಪ್ ಫೈಲ್ ಮರುಸ್ಥಾಪಿಸಬಹುದು.", "No fingerprint is registered on this phone, so there is no way to open the data without the PIN. You can empty the app as below and restore a backup file."],
+  pin_fp_fail: ["ಬೆರಳಚ್ಚು ಹೊಂದಲಿಲ್ಲ. ಮತ್ತೆ ಪ್ರಯತ್ನಿಸಿ.", "The fingerprint did not match. Try again."],
+  pin_fp_cancel: ["ಬೆರಳಚ್ಚು ಪರಿಶೀಲನೆ ರದ್ದಾಯಿತು ಅಥವಾ ಈ ಫೋನ್ ಅನುಮತಿಸಲಿಲ್ಲ.", "The fingerprint check was cancelled or this phone did not allow it."],
+  pin_wipe_h: ["ಆ್ಯಪ್ ಖಾಲಿ ಮಾಡಿ ಬ್ಯಾಕಪ್‌ನಿಂದ ಮರುಸ್ಥಾಪಿಸಿ", "Empty the app and restore a backup"],
+  pin_wipe_text: ["ಈ ಫೋನ್‌ನಲ್ಲಿರುವ ಈ ಆ್ಯಪ್‌ನ ಎಲ್ಲಾ ನಮೂದುಗಳು ಅಳಿಸಿಹೋಗುತ್ತವೆ (ಬೇರೆ ಆ್ಯಪ್‌ಗಳು ಹಾಗೆಯೇ ಇರುತ್ತವೆ). ನಂತರ ಇನ್ನಷ್ಟು → ಬ್ಯಾಕಪ್ ನಲ್ಲಿ ನಿಮ್ಮ ಬ್ಯಾಕಪ್ ಫೈಲ್ ಮರುಸ್ಥಾಪಿಸಿ. ಬ್ಯಾಕಪ್ ಫೈಲ್ ಇಲ್ಲದಿದ್ದರೆ ಇದನ್ನು ಮಾಡಬೇಡಿ.", "All of this app's entries on this phone are deleted (the other apps stay as they are). Then restore your backup file under More → Backup. Do not do this without a backup file."],
+  pin_wipe_type: ["ಖಚಿತಪಡಿಸಲು RESET ಎಂದು ಟೈಪ್ ಮಾಡಿ", "Type RESET to confirm"],
+  pin_wipe_btn: ["ಈ ಆ್ಯಪ್ ಖಾಲಿ ಮಾಡಿ", "Empty this app"],
+  pin_wipe_word: ["RESET ಎಂದು ಟೈಪ್ ಮಾಡಿದರೆ ಮಾತ್ರ ಖಾಲಿ ಮಾಡುತ್ತದೆ.", "It empties only when RESET is typed."]
 };
