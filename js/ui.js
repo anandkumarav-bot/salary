@@ -1298,7 +1298,7 @@
       <div class="ln"><span>${T('geo_office')}</span><b>${g && g.name ? esc(g.name) + '<br>' : ''}${loc}</b></div>
       <button class="btn block" data-act="geoset">${T('geo_set_here')}</button>
       ${GEO_PRESETS.map((g, i) => `<button class="btn block" data-act="geopre" data-v="${i}">${T('geo_preset')}: ${esc(g.name)}</button>`).join('')}
-      <div class="grid2">${numField('P.geo.lat', T('geo_lat'), { ph: '13.34643' })}${numField('P.geo.lng', T('geo_lng'), { ph: '77.10320' })}</div>
+      <div class="grid2">${numField('P.geo.lat', T('geo_lat'), { ph: '13.34635' })}${numField('P.geo.lng', T('geo_lng'), { ph: '77.10267' })}</div>
       <div class="grid2">${numField('P.geo.r', T('geo_radius'), { ph: '150' })}${dateField('R.attFrom', T('r_attfrom'))}</div>
       <p class="note">${T('att_from_note')}</p>
       <p class="note">${T('geo_note')}</p>
@@ -1403,7 +1403,7 @@
     return markNow(kind, 2, d, nl);
   }
   /* places that are known and checked: one tap sets the office circle to them (the figures are the ones in the circle of the owner's own copy) */
-  const GEO_PRESETS = [{ name: 'Tumkur District Court Complex, Tumkur', lat: 13.34643, lng: 77.103206, r: 250 }];
+  const GEO_PRESETS = [{ name: 'Tumkur District Court Complex, Tumkur', lat: 13.34635, lng: 77.10267, r: 300 }];
   function geoPreset(i) {
     const g = GEO_PRESETS[+i]; if (!g) return;
     S.profile.geo = Object.assign({ on: true }, S.profile.geo, { name: g.name, lat: g.lat, lng: g.lng, r: g.r, at: today }); delete S.profile.geo.acc;

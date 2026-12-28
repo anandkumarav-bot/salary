@@ -369,6 +369,13 @@
         keep();
       }
     }
+    /* the office circle that earlier copies were given (the preset as it was: 13.34643, 77.103206, 250 m) moves once to the circle measured at the office on 28-12-2026 (13.34635, 77.10267, 300 m); a place or radius changed by hand is left alone */
+    {
+      const g = S.profile && S.profile.geo;
+      if (g && !S.geoMig && Math.abs(+g.lat - 13.34643) < 1e-6 && Math.abs(+g.lng - 77.103206) < 1e-6 && +g.r === 250) {
+        S.profile.geo = Object.assign({}, g, { lat: 13.34635, lng: 77.10267, r: 300, at: new Date().toISOString().slice(0, 10) }); delete S.profile.geo.acc; S.geoMig = 1; keep();
+      }
+    }
     S.rules = migrateRules(S.rules);
     if (S.own) { Store.lastSaveOk = keep(); Store.setStatus(Store.lastSaveOk ? 'local' : 'lsfail'); }
     else Store.setStatus(S.mode === 'real' ? 'local' : 'demo');
