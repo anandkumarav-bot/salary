@@ -1,7 +1,7 @@
 /* Keeps the app's own files on the phone so it opens without internet.
    Only app files are cached here; the salary entries live in the phone's storage (localStorage) and are never touched by this file.
-   Online: the newest files are fetched first (so an update arrives); offline: the kept copy is used. */
-const VER = 'salrec-2.5.2';
+   Online: the newest files are fetched first, always checked with the server (so an update arrives, also on a refresh); offline: the kept copy is used. */
+const VER = 'salrec-2.5.3';
 const CORE = ['./', 'index.html', 'manifest.webmanifest', 'css/fonts.css', 'css/style.css',
   'js/i18n.js', 'js/calc.js', 'js/personal.js', 'js/store.js', 'js/pdf.js', 'js/face.js', 'js/xlimport.js', 'js/ui.js',
   'lib/xlsx.full.min.js', 'lib/qrcode.js', 'lib/html2canvas.min.js', 'lib/jspdf.umd.min.js',
@@ -15,6 +15,8 @@ self.addEventListener('activate', e => {
 });
 self.addEventListener('fetch', e => {
   const r = e.request; if (r.method !== 'GET' || new URL(r.url).origin !== location.origin) return;
-  e.respondWith(fetch(r).then(res => { if (res && res.ok) { const cp = res.clone(); caches.open(VER).then(c => c.put(r, cp)); } return res; })
+  /* sw.js itself always goes to the server, so "check for a new version" never answers from the kept copy */
+  if (new URL(r.url).pathname.slice(-6) === '/sw.js') return;
+  e.respondWith(fetch(r, { cache: 'no-cache' }).then(res => { if (res && res.ok) { const cp = res.clone(); caches.open(VER).then(c => c.put(r, cp)); } return res; })
     .catch(() => caches.match(r, { ignoreSearch: true }).then(m => m || (r.mode === 'navigate' ? caches.match('index.html') : Response.error()))));
 });

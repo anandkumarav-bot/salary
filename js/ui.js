@@ -2660,7 +2660,7 @@
   }
 
   /* ================= CALCULATORS, BACKUP, LOCK, RULE SETS (Update 2) ================= */
-  const APP_VER = '2.5';
+  const APP_VER = '2.5.3';
   /* a private copy that carries its owner's own salary history says so, instead of 'sample data' */
   const MINE = () => !!(window.PERSONAL_SEED && window.PERSONAL_SEED.hist) || !!S.own;
   const plGet = p => { const o = p.split('.').reduce((a, k) => (a == null ? a : a[k]), S.plan || {}); return o == null || o === '' ? '' : o; };
@@ -3768,10 +3768,22 @@
   }
 
   /* ---- about, privacy, terms ---- */
+  /* "check for a new version": compares the version the server holds with the one kept on this phone; a newer one is fetched and the app reopens by itself (the entries stay) */
+  async function updCheck() {
+    try {
+      const r = await fetch('sw.js', { cache: 'no-store' }); if (!r.ok) throw new Error('x');
+      const m = /VER\s*=\s*'([^']+)'/.exec(await r.text()), latest = m && m[1];
+      const mine = window.caches ? (await caches.keys()).filter(k => k.indexOf('salrec-') === 0) : [];
+      if (latest && mine.length && mine.every(k => k === latest)) { toast(T('uc_latest').replace('{v}', latest.replace('salrec-', ''))); return; }
+      toast(T('uc_found'));
+      try { const reg = navigator.serviceWorker && await navigator.serviceWorker.getRegistration(); if (reg) await reg.update(); } catch (e) { }
+      setTimeout(() => location.reload(), 700);
+    } catch (e) { toast(T('uc_off')); }
+  }
   function viewAbout() {
     const para = t => t.split('\n').map(x => `<p>${esc(x)}</p>`).join('');
-    return card(T('about'), `<p>${T('about_text')}</p>${kv(T('ver_h'), APP_VER)}`)
-      + card(T('ver_log'), `<ul class="vlog"><li><b>2.1</b> ${T('ver_4')}</li><li><b>2.0</b> ${T('ver_3')}</li><li><b>1.1</b> ${T('ver_2')}</li><li><b>1.0</b> ${T('ver_1')}</li></ul>`)
+    return card(T('about'), `<p>${T('about_text')}</p>${kv(T('ver_h'), APP_VER)}<button class="btn" data-act="updcheck">${T('uc_btn')}</button><p class="note">${T('uc_note')}</p>`)
+      + card(T('ver_log'), `<ul class="vlog">${[['2.5.3', 10], ['2.5.2', 9], ['2.5.1', 8], ['2.5', 7], ['2.4', 6], ['2.3', 5], ['2.1', 4], ['2.0', 3], ['1.1', 2], ['1.0', 1]].map(x => `<li><b>${x[0]}</b> ${T('ver_' + x[1])}</li>`).join('')}</ul>`)
       + card(T('pv_h'), para(T('pv_text'))) + card(T('tm_h'), para(T('tm_text')));
   }
 
@@ -4046,6 +4058,7 @@
       case 'pinset': pinSet(); break;
       case 'pinrm': pinRemove(); break;
       case 'unlock': doUnlock(); break;
+      case 'updcheck': updCheck(); break;
       case 'pinforgot': pinForgotForm(); break;
       case 'pinfgback': showLock(); break;
       case 'pinfprecover': pinFpRecover(); break;
