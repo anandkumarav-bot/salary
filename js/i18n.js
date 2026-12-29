@@ -101,7 +101,7 @@ var K = {
   /* more */
   profile: ["ನನ್ನ ವಿವರ", "My profile"], profile_s: ["ಹೆಸರು, ಹುದ್ದೆ, ಹುಟ್ಟಿದ ದಿನ, QR", "Name, post, birth date, QR"], service_rec: ["ಸೇವಾ ದಾಖಲೆ", "Service record"], service_s: ["ಸೇರಿದ ದಿನದಿಂದ ನಿವೃತ್ತಿಯವರೆಗೆ", "From joining to retirement"],
   rules_s: ["ವೇತನ, DA/HRA, ರಜೆ, ತೆರಿಗೆ, NPS, ಆದೇಶಗಳು", "Pay, DA/HRA, leave, tax, NPS, orders"], export: ["ಎಕ್ಸ್‌ಪೋರ್ಟ್", "Export"], export_s: ["Excel ಫೈಲ್", "Excel file"], about: ["ಈ ಆ್ಯಪ್ ಬಗ್ಗೆ", "About this app"], about_s: ["ಆವೃತ್ತಿ ಮತ್ತು ಮಾಹಿತಿ", "Version and notes"],
-  about_text: ["ಇದು ನಿಮ್ಮ ಸ್ವಂತ ಬಳಕೆಗಾಗಿ ಮಾಡಿದ ವೇತನ ದಾಖಲೆ. ಇದು ಪರಿಶೀಲನೆಯ (preview) ಆವೃತ್ತಿ. ತೆರಿಗೆ ಲೆಕ್ಕ ಅಂದಾಜು ಮಾತ್ರ.", "A salary record made for your own use. This is a preview version. Tax figures are estimates only."],
+  about_text: ["ಇದು ನಿಮ್ಮ ಸ್ವಂತ ಬಳಕೆಗಾಗಿ ಮಾಡಿದ ವೇತನ ದಾಖಲೆ. ತೆರಿಗೆ ಲೆಕ್ಕ ಅಂದಾಜು ಮಾತ್ರ.", "A salary record made for your own use. Tax figures are estimates only."],
   export_text: ["ಈ ವರ್ಷದ ಹೇಳಿಕೆ, ತೆರಿಗೆ ಲೆಕ್ಕ, ರಜೆ ಮತ್ತು ಸೇವಾ ದಾಖಲೆಯನ್ನು Excel ಫೈಲ್ ಆಗಿ ಉಳಿಸಿ.", "Save this year's statement, tax computation, leave and service record as an Excel file."],
   data_where: ["ಡೇಟಾ ಎಲ್ಲಿದೆ", "Where your data is"],
   data_where_text: ["ನಿಜವಾದ ಡೇಟಾ ನಿಮ್ಮ ಖಾಸಗಿ ಸ್ಥಳದಲ್ಲಿ ಉಳಿಯುತ್ತದೆ, ಬೇರೆ ಯಾರಿಗೂ ಕಾಣುವುದಿಲ್ಲ. ಈ ಫೋನ್‌ನಲ್ಲೂ ಒಂದು ಪ್ರತಿ ಇರುತ್ತದೆ. ನಮೂನೆ ಡೇಟಾ ಎಲ್ಲಿಗೂ ಕಳಿಸುವುದಿಲ್ಲ.", "Your real data is kept in your own private space and nobody else can see it. A copy also stays on this phone. Sample data is never sent anywhere."],
@@ -1098,6 +1098,7 @@ var K = {
   ver_8: ["ಹಾಜರಾತಿಯ ಕಚೇರಿ ವೃತ್ತ: 13.34635, 77.10267, ತ್ರಿಜ್ಯ 300 ಮೀ (ಹಳೆಯ ಸಿದ್ಧ ಸ್ಥಳ ಇದ್ದರೆ ಒಮ್ಮೆ ತಾನಾಗಿ ಬದಲಾಗುತ್ತದೆ)", "Office circle for attendance: 13.34635, 77.10267, 300 m radius (the older preset moves to it once by itself)"],
   ver_9: ["ಹೊಸ ಆವೃತ್ತಿ ತಾನಾಗಿ ಬರುತ್ತದೆ: ತೆರೆದಾಗ ಅಥವಾ ಹಿಂತಿರುಗಿದಾಗ ಫೋನ್ ಹುಡುಕುತ್ತದೆ; app ತೆರೆದೇ ಇದ್ದರೆ \"ನವೀಕರಿಸಿ\" ಪಟ್ಟಿ ಕಾಣುತ್ತದೆ", "New versions arrive by themselves: the phone looks when the app is opened or comes back to the front; an app left open shows an \"Update\" bar"],
   ver_10: ["ರಿಫ್ರೆಶ್ ಮಾಡಿದಾಗ ಯಾವಾಗಲೂ ಹೊಸ ಫೈಲ್‌ಗಳು ಬರುತ್ತವೆ; ಈ ಪುಟದಲ್ಲಿ \"ಹೊಸ ಆವೃತ್ತಿ ಪರಿಶೀಲಿಸಿ\" ಬಟನ್; ನಿಖರ ಆವೃತ್ತಿ ಸಂಖ್ಯೆ ಮತ್ತು ಬದಲಾವಣೆಗಳ ಪಟ್ಟಿ ಸರಿಪಡಿಸಲಾಗಿದೆ", "A refresh always brings the newest files; a \"Check for a new version\" button on this page; the exact version number and the list of changes corrected"],
+  ver_11: ["\"ಪರಿಶೀಲನೆಯ (preview) ಆವೃತ್ತಿ\" ಎಂಬ ಹಳೆಯ ಪದ ತೆಗೆಯಲಾಗಿದೆ; \"ತೆರಿಗೆ ಲೆಕ್ಕ ಅಂದಾಜು ಮಾತ್ರ\" ಎಂಬ ಟಿಪ್ಪಣಿ ಉಳಿದಿದೆ", "The old words \"preview version\" are removed; the note that tax figures are estimates only stays"],
   uc_btn: ["ಹೊಸ ಆವೃತ್ತಿ ಪರಿಶೀಲಿಸಿ", "Check for a new version"],
   uc_note: ["ಇಂಟರ್ನೆಟ್ ಬೇಕು. ಹೊಸದು ಇದ್ದರೆ ತಾನಾಗಿ ತೆರೆಯುತ್ತದೆ; ನಿಮ್ಮ ನಮೂದುಗಳು ಬದಲಾಗುವುದಿಲ್ಲ.", "Needs internet. A newer version opens by itself; your entries do not change."],
   uc_latest: ["ಇತ್ತೀಚಿನ ಆವೃತ್ತಿ ({v}) ಈಗಾಗಲೇ ಇದೆ", "You already have the latest version ({v})"],
