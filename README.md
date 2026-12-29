@@ -14,3 +14,4 @@ This copy carries no one's personal details. Every phone starts with an empty re
 - Updates of the app never change the entries on the phone. Clearing Chrome's site data for this site removes them, so keep a backup file.
 
 Libraries kept in `lib/`: SheetJS xlsx 0.18.5 (Apache-2.0), qrcode-generator 2.0.4 (MIT), html2canvas 1.4.1 (MIT), jsPDF 2.5.1 (MIT), face-api (MIT). Fonts in `fonts/`: Noto Sans and Noto Sans Kannada (SIL OFL 1.1, see fonts/OFL.txt).
+- v2.5.5: copying the previous month asks before replacing figures and can be undone; leave on dates already taken, or more days than the dates hold, is refused; going over a balance asks first.

@@ -50,6 +50,11 @@ var K = {
   gn_note: ["ಇದು ಎರಡನೇ ಆಯ್ಕೆ. ತೆರಿಗೆ ಲೆಕ್ಕ ಸರಿಯಾಗಿ ಬರಲು ಸಾಧ್ಯವಾದರೆ ಪೇ ಸ್ಲಿಪ್ ಭಾಗಗಳನ್ನೇ ಹಾಕಿ. NPS ಮಿತಿಗಾಗಿ Basic+DA ಹಾಕಿ.", "This is the second choice. Use pay-slip parts when you can, for a better tax figure. Enter Basic+DA for the NPS limit."],
   bank_chk: ["ಬ್ಯಾಂಕ್ ಹೊಂದಾಣಿಕೆ", "Bank check"], bank: ["ಬ್ಯಾಂಕ್‌ಗೆ ಬಂದ ಮೊತ್ತ", "Credited to bank"], diff: ["ವ್ಯತ್ಯಾಸ", "Difference"], matches: ["ಹೊಂದಿದೆ", "matches"],
   copy_prev: ["ಹಿಂದಿನ ತಿಂಗಳಿಂದ ನಕಲಿಸಿ", "Copy from previous month"], clear_month: ["ಈ ತಿಂಗಳು ಅಳಿಸಿ", "Clear this month"],
+  copy_ask: ["ಈ ತಿಂಗಳಲ್ಲಿ ಈಗಾಗಲೇ ಅಂಕಿಗಳಿವೆ. ಹಿಂದಿನ ತಿಂಗಳ ಅಂಕಿಗಳಿಂದ ಬದಲಿಸಲೇ?", "This month already has figures. Replace them with last month's?"],
+  copy_undo: ["ನಕಲು ರದ್ದುಮಾಡಿ (Undo)", "Undo copy"], copy_undone: ["ಹಿಂದಿನ ಅಂಕಿಗಳು ಮರಳಿವೆ", "The earlier figures are back"],
+  lv_overlap: ["ಈ ದಿನಾಂಕಕ್ಕೆ ಈಗಾಗಲೇ ರಜೆ ಇದೆ ({d})", "There is already leave on these dates ({d})"],
+  lv_span: ["ಆರಿಸಿದ ದಿನಾಂಕಗಳಲ್ಲಿ {n} ದಿನ ಮಾತ್ರ ಇದೆ", "The chosen dates hold only {n} day(s)"],
+  lv_anyway: ["ಆದರೂ ಉಳಿಸಲೇ?", "Save anyway?"],
   copied: ["ಹಿಂದಿನ ತಿಂಗಳಿಂದ ನಕಲಿಸಲಾಗಿದೆ", "Copied from the previous month"], no_prev: ["ಹಿಂದಿನ ತಿಂಗಳ ಎಂಟ್ರಿ ಇಲ್ಲ", "No entry for the previous month"], nothing: ["ಅಳಿಸಲು ಏನೂ ಇಲ್ಲ", "Nothing to clear"],
 
   /* statement */
@@ -1098,6 +1103,7 @@ var K = {
   ver_8: ["ಹಾಜರಾತಿಯ ಕಚೇರಿ ವೃತ್ತ: 13.34635, 77.10267, ತ್ರಿಜ್ಯ 300 ಮೀ (ಹಳೆಯ ಸಿದ್ಧ ಸ್ಥಳ ಇದ್ದರೆ ಒಮ್ಮೆ ತಾನಾಗಿ ಬದಲಾಗುತ್ತದೆ)", "Office circle for attendance: 13.34635, 77.10267, 300 m radius (the older preset moves to it once by itself)"],
   ver_9: ["ಹೊಸ ಆವೃತ್ತಿ ತಾನಾಗಿ ಬರುತ್ತದೆ: ತೆರೆದಾಗ ಅಥವಾ ಹಿಂತಿರುಗಿದಾಗ ಫೋನ್ ಹುಡುಕುತ್ತದೆ; app ತೆರೆದೇ ಇದ್ದರೆ \"ನವೀಕರಿಸಿ\" ಪಟ್ಟಿ ಕಾಣುತ್ತದೆ", "New versions arrive by themselves: the phone looks when the app is opened or comes back to the front; an app left open shows an \"Update\" bar"],
   ver_10: ["ರಿಫ್ರೆಶ್ ಮಾಡಿದಾಗ ಯಾವಾಗಲೂ ಹೊಸ ಫೈಲ್‌ಗಳು ಬರುತ್ತವೆ; ಈ ಪುಟದಲ್ಲಿ \"ಹೊಸ ಆವೃತ್ತಿ ಪರಿಶೀಲಿಸಿ\" ಬಟನ್; ನಿಖರ ಆವೃತ್ತಿ ಸಂಖ್ಯೆ ಮತ್ತು ಬದಲಾವಣೆಗಳ ಪಟ್ಟಿ ಸರಿಪಡಿಸಲಾಗಿದೆ", "A refresh always brings the newest files; a \"Check for a new version\" button on this page; the exact version number and the list of changes corrected"],
+  ver_12: ["\"ಹಿಂದಿನ ತಿಂಗಳು ನಕಲು\" ಬದಲಿಸುವ ಮೊದಲು ಕೇಳುತ್ತದೆ, Undo ಇದೆ; ಒಂದೇ ದಿನಕ್ಕೆ ಎರಡು ರಜೆ ಮತ್ತು ದಿನಾಂಕಕ್ಕಿಂತ ಹೆಚ್ಚು ದಿನ ತಡೆಯುತ್ತದೆ; ಬಾಕಿ ಮೀರಿದರೆ ಕೇಳುತ್ತದೆ", "Copy from previous month asks first and can be undone; double leave and more days than the dates hold are refused; going over a balance asks first"],
   ver_11: ["\"ಪರಿಶೀಲನೆಯ (preview) ಆವೃತ್ತಿ\" ಎಂಬ ಹಳೆಯ ಪದ ತೆಗೆಯಲಾಗಿದೆ; \"ತೆರಿಗೆ ಲೆಕ್ಕ ಅಂದಾಜು ಮಾತ್ರ\" ಎಂಬ ಟಿಪ್ಪಣಿ ಉಳಿದಿದೆ", "The old words \"preview version\" are removed; the note that tax figures are estimates only stays"],
   uc_btn: ["ಹೊಸ ಆವೃತ್ತಿ ಪರಿಶೀಲಿಸಿ", "Check for a new version"],
   uc_note: ["ಇಂಟರ್ನೆಟ್ ಬೇಕು. ಹೊಸದು ಇದ್ದರೆ ತಾನಾಗಿ ತೆರೆಯುತ್ತದೆ; ನಿಮ್ಮ ನಮೂದುಗಳು ಬದಲಾಗುವುದಿಲ್ಲ.", "Needs internet. A newer version opens by itself; your entries do not change."],

@@ -313,7 +313,7 @@
     h += card(T('bank_chk'), `<div class="grid2">${numField('M.bank', T('bank'))}<div class="f"><span>${T('diff')}</span><b id="tDiff" class="bigv">–</b></div></div>`);
     if (mode === 'parts') h += `<button type="button" class="btn pri block updbtn" data-act="updparts">⟳ ${T('upd_btn')} <span id="updBadge"></span></button><p class="note">${T('upd_note')}</p>`;
     h += `<div class="actions">
-      <button class="btn" data-act="copyprev">${T('copy_prev')}</button>
+      <button class="btn" data-act="copyprev">${T('copy_prev')}</button>${UI.cpUndo && UI.cpUndo.mk === UI.mk && JSON.stringify(S.months[UI.mk]) === UI.cpUndo.now ? `<button class="btn" data-act="copyundo">${T('copy_undo')}</button>` : ''}
       <button class="btn danger" data-act="clearmonth">${T('clear_month')}</button></div>
       <div class="totbar" id="totbar"><div><span>${T('gross')}</span><b id="tGross">0</b></div><div><span>${T('ded')}</span><b id="tDed" class="dr">0</b></div><div><span>${T('net')}</span><b id="tNet" class="cr">0</b></div></div>`;
     return h;
@@ -1550,7 +1550,7 @@
     const keys = from && days > 0 ? C.checkLeave({ t: c, from, to: (mens || enc || half) ? from : (to || from), days }, ctxL()) : [];
     warn.textContent = keys.map(k => '• ' + T('w_' + k)).join('\n'); warn.hidden = !keys.length;
   }
-  function addLeave() {
+  function addLeave(sure) {
     const t = $('#lv-t').value, from = C.parseDMY($('#lv-from').value);
     const part = t === 'CL' ? $('#lv-part').value : 'full', half = part !== 'full';
     const single = t === 'ELENC' || t === 'MENS' || half;
@@ -1566,6 +1566,16 @@
     if (so) l.so = so;
     if (!single && $('#lv-excl').checked) l.xd = 1;
     if (half) l.hd = part;
+    /* the same day cannot be entered twice (the two halves of one day can), and the days cannot be more than the dates hold */
+    if (t !== 'ELENC') {
+      const end = to || from;
+      const span = Math.round((Date.parse(end) - Date.parse(from)) / 864e5) + 1;
+      if (days > (half ? 0.5 : span)) return toast(T('lv_span').replace('{n}', span));
+      const hit = (S.leaves || []).find(o => o && o.t !== 'ELENC' && o.from && C.lvCounts(o) && o.from <= end && (o.to || o.from) >= from && !(half && o.hd && o.hd !== part));
+      if (C.lvCounts(l) && hit) return toast(T('lv_overlap').replace('{d}', C.fmtDMY(hit.from)));
+    }
+    const over = C.checkLeave(l, ctxL()).filter(k => /_over$/.test(k));
+    if (over.length && !sure) return ask(over.map(k => T('w_' + k)).join('<br>') + '<br>' + T('lv_anyway'), () => addLeave(true));
     let msg = T('saved');
     if (t === 'ELENC') {
       l.amt = C.num($('#lv-amt').value);
@@ -2660,7 +2670,7 @@
   }
 
   /* ================= CALCULATORS, BACKUP, LOCK, RULE SETS (Update 2) ================= */
-  const APP_VER = '2.5.4';
+  const APP_VER = '2.5.5';
   /* a private copy that carries its owner's own salary history says so, instead of 'sample data' */
   const MINE = () => !!(window.PERSONAL_SEED && window.PERSONAL_SEED.hist) || !!S.own;
   const plGet = p => { const o = p.split('.').reduce((a, k) => (a == null ? a : a[k]), S.plan || {}); return o == null || o === '' ? '' : o; };
@@ -3783,7 +3793,7 @@
   function viewAbout() {
     const para = t => t.split('\n').map(x => `<p>${esc(x)}</p>`).join('');
     return card(T('about'), `<p>${T('about_text')}</p>${kv(T('ver_h'), APP_VER)}<button class="btn" data-act="updcheck">${T('uc_btn')}</button><p class="note">${T('uc_note')}</p>`)
-      + card(T('ver_log'), `<ul class="vlog">${[['2.5.4', 11], ['2.5.3', 10], ['2.5.2', 9], ['2.5.1', 8], ['2.5', 7], ['2.4', 6], ['2.3', 5], ['2.1', 4], ['2.0', 3], ['1.1', 2], ['1.0', 1]].map(x => `<li><b>${x[0]}</b> ${T('ver_' + x[1])}</li>`).join('')}</ul>`)
+      + card(T('ver_log'), `<ul class="vlog">${[['2.5.5', 12], ['2.5.4', 11], ['2.5.3', 10], ['2.5.2', 9], ['2.5.1', 8], ['2.5', 7], ['2.4', 6], ['2.3', 5], ['2.1', 4], ['2.0', 3], ['1.1', 2], ['1.0', 1]].map(x => `<li><b>${x[0]}</b> ${T('ver_' + x[1])}</li>`).join('')}</ul>`)
       + card(T('pv_h'), para(T('pv_text'))) + card(T('tm_h'), para(T('tm_text')));
   }
 
@@ -4176,11 +4186,22 @@
         break;
       }
       case 'copyprev': {
-        const ks = C.fyMonths(UI.fy), i = ks.indexOf(UI.mk);
+        const ks = C.fyMonths(UI.fy), i = ks.indexOf(UI.mk), mk = UI.mk;
         const pk = i > 0 ? ks[i - 1] : (C.fyMonths(UI.fy - 1))[11];
         const pm = S.months[pk]; if (!pm) return toast(T('no_prev'));
-        const c = JSON.parse(JSON.stringify(pm)); if (c.e) c.e.arr = ''; c.ex = []; c.bank = '';
-        S.months[UI.mk] = c; Store.touch('m:' + UI.mk); Store.save(); toast(T('copied')); render(true); break;
+        if (S.months[mk] && S.months[mk].lock) return toast(T('lock_skip'));
+        const go = () => {
+          const old = S.months[mk] ? JSON.stringify(S.months[mk]) : null;
+          const c = JSON.parse(JSON.stringify(pm)); if (c.e) c.e.arr = ''; c.ex = []; c.bank = ''; delete c.lock;
+          S.months[mk] = c; Store.touch('m:' + mk); Store.save(); UI.cpUndo = { mk, old, now: JSON.stringify(c) }; toast(T('copied')); render(true);
+        };
+        if (S.months[mk]) ask(T('copy_ask'), go); else go();
+        break;
+      }
+      case 'copyundo': {
+        const u = UI.cpUndo; if (!u) break;
+        if (u.old === null) delete S.months[u.mk]; else S.months[u.mk] = JSON.parse(u.old);
+        Store.touch('m:' + u.mk); Store.save(); UI.cpUndo = null; toast(T('copy_undone')); render(true); break;
       }
       case 'clearmonth': if (!S.months[UI.mk]) return toast(T('nothing'));
         ask(T('ask_clear'), () => { delete S.months[UI.mk]; Store.touch('m:' + UI.mk); Store.save(); render(true); }); break;
