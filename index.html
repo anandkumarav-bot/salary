@@ -37,8 +37,37 @@
 <script src="js/ui.js"></script>
 <script>
   /* works offline once opened: sw.js keeps the app's files on the phone (the entries stay in the phone's storage, never in sw.js) */
+  /* updates come by themselves, like from a store: the phone looks for a new version whenever the app is opened or brought to the front,
+     and every 30 minutes while it stays open; the new files are kept at once, and the app is new the next time it is opened.
+     If the app has been open all along, a small bar says so and one tap on it opens the new version.
+     Nothing is reloaded by itself while someone may be typing, and the entries are never touched. */
+  function watchUpdates(reg, guardMs) {
+    if (!reg || !navigator.serviceWorker) return;
+    const had = !!navigator.serviceWorker.controller, t0 = Date.now(); let bar = null, later = false;
+    const en = () => !!(window.Store && Store.S && Store.S.lang === 'en');
+    const show = () => {
+      if (bar || later || !document.body) return;
+      bar = document.createElement('div'); bar.id = 'upd-bar'; bar.setAttribute('role', 'status');
+      bar.style.cssText = 'position:fixed;left:12px;right:12px;bottom:calc(76px + env(safe-area-inset-bottom));z-index:9999;display:flex;gap:8px;align-items:center;padding:10px 12px;border-radius:12px;background:#1f2937;color:#fff;font:600 14px/1.3 system-ui,sans-serif;box-shadow:0 4px 16px rgba(0,0,0,.3)';
+      const m = document.createElement('span'); m.style.flex = '1'; m.textContent = en() ? 'A new version is ready' : 'ಹೊಸ ಆವೃತ್ತಿ ಬಂದಿದೆ';
+      const u = document.createElement('button'); u.id = 'upd-go'; u.textContent = en() ? 'Update' : 'ನವೀಕರಿಸಿ';
+      u.style.cssText = 'border:0;border-radius:8px;padding:8px 12px;font:inherit;background:#fff;color:#1f2937';
+      u.onclick = () => { try { location.reload(); } catch (e) { } };
+      const l = document.createElement('button'); l.id = 'upd-later'; l.textContent = en() ? 'Later' : 'ನಂತರ';
+      l.style.cssText = 'border:0;border-radius:8px;padding:8px 10px;font:inherit;background:transparent;color:#cbd5e1';
+      l.onclick = () => { later = true; if (bar) bar.remove(); bar = null; };
+      bar.append(m, u, l); document.body.appendChild(bar);
+    };
+    /* a new version took over: a page that was only just opened already has its files (they are fetched fresh), so only an older page is told */
+    navigator.serviceWorker.addEventListener('controllerchange', () => { if (had && Date.now() - t0 > (guardMs == null ? 15000 : guardMs)) show(); });
+    const check = () => { try { reg.update().catch(() => { }); } catch (e) { } };
+    document.addEventListener('visibilitychange', () => { if (!document.hidden) check(); });
+    setInterval(check, 30 * 60 * 1000);
+    check();
+  }
+  window.__watchUpdates = watchUpdates;
   if ('serviceWorker' in navigator && location.protocol === 'https:') {
-    window.addEventListener('load', () => { navigator.serviceWorker.register('sw.js').catch(() => { }); });
+    window.addEventListener('load', () => { navigator.serviceWorker.register('sw.js').then(r => watchUpdates(r)).catch(() => { }); });
   }
 </script>
 </body>
