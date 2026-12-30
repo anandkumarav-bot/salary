@@ -536,7 +536,7 @@
     let cum = num(R.daBase);
     return (R.da || []).filter(q => q && q.from).slice().sort((a, b) => a.from < b.from ? -1 : a.from > b.from ? 1 : 0).map(q => {
       cum = Math.round((cum + num(q.inc)) * 1e4) / 1e4;
-      return { from: q.from, inc: num(q.inc), pct: cum };
+      return { from: q.from, inc: num(q.inc), pct: cum, reset: !!q.reset };
     });
   }
   /* The row of a dated table (HRA or CCA) that applies on `iso`: the latest one on or before it. */
@@ -933,14 +933,16 @@
       : payScaleRows(R).filter(x => num(x.lo7) > 0 && num(x.hi7) > 0).map(x => ({ name: x.name, olo: x.lo7, ohi: x.hi7 }));
     return src.filter(r => num(r.olo) > 0 && num(r.ohi) > 0).map(r => ({ name: r.name, olo: r.olo, ohi: r.ohi, nlo: '', nhi: '' }));
   }
-  /* A new DA order: `total` is the DA % printed in the order.  The table keeps the increase over the DA in force, so work it out; refuse what would break the table. */
-  function daOrderPlan(rules, from, total) {
+  /* A new DA order: `total` is the DA % printed in the order.  The table keeps the increase over the DA in force, so work it out; refuse what would break the table.
+     reset = the order of a new pay scale: the old DA was merged into the basic and DA starts afresh, so the new total may be lower (even 0) and the row is marked. */
+  function daOrderPlan(rules, from, total, reset) {
     const R = mergeRules(rules), dt = daTable(R);
     if (!/^\d{4}-\d{2}-\d{2}$/.test(from || '')) return { err: 'date' };
-    if (!(num(total) > 0)) return { err: 'pct' };
+    if (reset ? !(num(total) >= 0) : !(num(total) > 0)) return { err: 'pct' };
     if ((R.da || []).some(q => q && q.from === from)) return { err: 'dup' };
     const later = dt.find(q => q.from > from); if (later) return { err: 'later', at: later.from };
     const cur = rateOn(dt, from), base = cur == null ? num(R.daBase) : cur, inc = Math.round((num(total) - base) * 1e4) / 1e4;
+    if (reset) return { inc, cur: base, total: num(total), reset: true };
     return inc > 0 ? { inc, cur: base, total: num(total) } : { err: 'low', cur: base };
   }
   /* Loan schedule: emi = equal instalments on the reducing balance, prin = equal principal plus interest on the balance, free = no interest */
@@ -1549,7 +1551,7 @@
   function daArrears(months, rules, o) {
     const R = mergeRules(rules), T = daTable(R), idx = T.findIndex(x => x.from === o.rowFrom);
     const res = { ok: idx >= 0, rows: [], gross: 0, nps: 0, enps: 0, net: 0, oldPct: 0, newPct: 0, missing: 0 };
-    if (idx < 0) return res;
+    if (idx < 0 || T[idx].reset) { res.ok = false; return res; }   // a restart of DA (new pay scale) has no arrears of its own
     const oldPct = idx ? T[idx - 1].pct : num(R.daBase);
     res.oldPct = oldPct; res.newPct = T[idx].pct;
     monthsBetween(o.from, o.to).forEach(mk => {

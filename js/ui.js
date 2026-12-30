@@ -1118,6 +1118,7 @@
   /* ================= SETTINGS: attendance | DA orders | pay fitment ================= */
   const PEND = {};   // a file picked in a form and not attached yet: da, fit
   const pctIn = v => C.num(String(v == null ? '' : v).trim().replace(',', '.'));
+  const incTxt = v => (C.num(v) < 0 ? '−' : '+') + Math.abs(C.num(v));
   const amtIn = v => C.num(String(v == null ? '' : v).replace(/,/g, ''));
   function viewSettings() {
     const ss = UI.ss || 'att';
@@ -1126,13 +1127,30 @@
       + (ss === 'da' ? setDa() : ss === 'fit' ? setFit() : ss === 'sch' ? setScheme() : attSettings());
   }
   const fileBtn = (id, label) => `<label class="btn filebtn">${label}<input type="file" id="${id}" accept=".pdf,application/pdf,image/*"></label>`;
-  const orderLink = f => f && /^(\/_blob\/|https:\/\/)/.test(f.url || '') ? `<a class="pdfl" href="${esc(f.url)}" target="_blank" rel="noopener">📎 ${T('ord_open')}${f.name ? ' · ' + esc(f.name) : ''}</a>` : '';
+  const orderLink = f => f && f.local ? `<a class="pdfl" href="#" data-act="openfile" data-v="${esc(f.id)}">📎 ${T('ord_open')}${f.name ? ' · ' + esc(f.name) : ''}</a>` : f && /^(\/_blob\/|https:\/\/)/.test(f.url || '') ? `<a class="pdfl" href="${esc(f.url)}" target="_blank" rel="noopener">📎 ${T('ord_open')}${f.name ? ' · ' + esc(f.name) : ''}</a>` : '';
+  /* Order PDFs on a phone that has no asset store: kept inside the app on this phone (IndexedDB), by an id that the order remembers. */
+  const FILES = (() => {
+    const DBN = 'salrec-files', ST = 'f';
+    const open = () => new Promise((res, rej) => { if (!window.indexedDB) return rej(new Error('no idb')); const q = indexedDB.open(DBN, 1); q.onupgradeneeded = () => q.result.createObjectStore(ST); q.onsuccess = () => res(q.result); q.onerror = () => rej(q.error); });
+    const run = (mode, fn) => open().then(db => new Promise((res, rej) => { const t = db.transaction(ST, mode), r = fn(t.objectStore(ST)); t.oncomplete = () => { db.close(); res(r.result); }; t.onerror = t.onabort = () => { db.close(); rej(t.error); }; }));
+    return { put: (id, f) => run('readwrite', s => s.put(f, id)), get: id => run('readonly', s => s.get(id)) };
+  })();
+  const pickHint = () => T(window.claude && window.claude.use ? 'ord_pick_h' : 'ord_pick_h2');
+  async function openFile(id) {
+    let f = null; try { f = await FILES.get(id); } catch (e) { }
+    if (!f) return toast(T('ord_gone'));
+    const u = URL.createObjectURL(f);
+    if (!(/^image\//.test(f.type || '') && window.open(u, '_blank'))) { const a = document.createElement('a'); a.href = u; a.download = f.name || 'order.pdf'; document.body.appendChild(a); a.click(); a.remove(); }
+    setTimeout(() => URL.revokeObjectURL(u), 120000);
+  }
   /* the PDF goes to the artifact's asset store; null = the viewer cannot keep files, so the order is saved without it */
   async function attachFile(file) {
     if (!file) return null;
     if (file.size > 25 * 1024 * 1024) throw new Error(T('ord_big'));
     const A = window.claude && window.claude.use ? await Promise.race([window.claude.use('assets'), new Promise(r => setTimeout(() => r(null), 8000))]) : null;
-    if (!A || !A.upload) return { none: true };
+    if (!A || !A.upload) {   // no asset store (the phone app): keep the file inside the app on this phone
+      try { const id = 'f' + Store.uid(); await FILES.put(id, file); return { id, url: '', name: file.name, size: file.size, type: file.type, local: true }; } catch (e) { return { none: true }; }
+    }
     const r = await A.upload(file);
     return { id: r.id, url: r.url, name: file.name, size: r.sizeBytes || file.size, type: r.contentType || file.type };
   }
@@ -1142,35 +1160,45 @@
     PEND.da = null;
     const R = C.mergeRules(S.rules), dt = C.daTable(R);
     const orderOf = x => { const q = (S.rules.da || []).find(r => r && r.from === x.from) || {}, o = q.oid ? (S.orders || []).find(z => z.id === q.oid) : null; return { no: q.order || (o && o.no) || '', file: o && o.file }; };
-    const rows = dt.map(x => { const o = orderOf(x); return `<div class="entry"><div><b>${C.fmtDMY(x.from)}</b> ${pill(x.pct + '%', 'ok')}<div class="mut">+${x.inc}${o.no ? ' · ' + esc(o.no) : ''}</div>${orderLink(o.file)}</div></div>`; }).join('');
+    const rows = dt.map(x => { const o = orderOf(x); return `<div class="entry"><div><b>${C.fmtDMY(x.from)}</b> ${pill(x.pct + '%', 'ok')}<div class="mut">${incTxt(x.inc)}${x.reset ? ' · ' + T('da_reset_tag') : ''}${o.no ? ' · ' + esc(o.no) : ''}</div>${orderLink(o.file)}</div></div>`; }).join('');
     return card(T('da_up_h'), `<p class="note">${T('da_up_note')}</p><div class="grid2">
         ${dateRaw('nd-from', T('eff_from'), '')}
         <label class="f"><span>${T('da_up_pct')}</span><input type="text" id="nd-pct" inputmode="decimal" autocomplete="off" placeholder="0"></label>
         <label class="f"><span>${T('gov_no')}</span><input type="text" id="nd-no" autocomplete="off"></label>
         ${dateRaw('nd-dt', T('ord_date'), '')}</div>
+      <label class="chk"><input type="checkbox" id="nd-reset"> ${T('da_reset')}</label><p class="note">${T('da_reset_h')}</p>
       <p class="note" id="nd-hint">${T('da_up_hint0')}</p>
-      <div class="filerow">${fileBtn('nd-file', '📎 ' + T('ord_pick'))}<span class="mut" id="nd-fn">${T('ord_none')}</span></div><p class="note">${T('ord_pick_h')}</p>
+      <div class="filerow">${fileBtn('nd-file', '📎 ' + T('ord_pick'))}<span class="mut" id="nd-fn">${T('ord_none')}</span></div><p class="note">${pickHint()}</p>
       <button class="btn pri" data-act="daord">${T('save')}</button>`)
       + card(T('da_list_h'), `<div class="entry"><div><b>${T('da_list_base')}</b></div><span class="amt">${R.daBase}%</span></div>${rows}
         <p class="note">${T('da_arr_note')}</p><div class="btnrow"><button class="btn small" data-act="rgo" data-v="arrears">${T('r_arrears')} ›</button><button class="btn small ghost" data-act="rgo" data-v="dahra">${T('da_list_edit')} ›</button></div>`);
   }
+  /* the plan of a DA order from the boxes; a typed 0 without the "new pay scale" tick is a total that is too low, not a missing one */
+  function daPlanOf(from, raw, rs) {
+    const pl = C.daOrderPlan(S.rules, from, pctIn(raw), rs);
+    if (pl.err === 'pct' && !rs && raw !== '') { const R = C.mergeRules(S.rules), c = C.rateOn(C.daTable(R), from); return { err: 'low', cur: c == null ? C.num(R.daBase) : c }; }
+    return pl;
+  }
   function daHint() {
     const el = $('#nd-hint'); if (!el) return;
-    const from = C.parseDMY($('#nd-from').value), tot = pctIn($('#nd-pct').value);
-    if (!from || !(tot > 0)) { el.textContent = T('da_up_hint0'); return; }
-    const pl = C.daOrderPlan(S.rules, from, tot);
-    el.textContent = pl.err ? daErr(pl) : T('da_up_hint').replace('{c}', pl.cur).replace('{i}', pl.inc);
+    const rs = !!($('#nd-reset') && $('#nd-reset').checked), raw = String($('#nd-pct').value || '').trim();
+    const from = C.parseDMY($('#nd-from').value), tot = pctIn(raw);
+    if (!from || raw === '') { el.textContent = T('da_up_hint0'); return; }
+    const pl = daPlanOf(from, raw, rs);
+    el.textContent = pl.err ? daErr(pl) : rs ? T('da_up_hint_r').replace('{c}', pl.cur).replace('{t}', tot) : T('da_up_hint').replace('{c}', pl.cur).replace('{i}', pl.inc);
   }
   async function daOrderSave() {
-    const from = C.parseDMY($('#nd-from').value), tot = pctIn($('#nd-pct').value), pl = C.daOrderPlan(S.rules, from, tot);
+    const rs = !!($('#nd-reset') && $('#nd-reset').checked), raw = String($('#nd-pct').value || '').trim();
+    const from = C.parseDMY($('#nd-from').value), tot = pctIn(raw), pl = daPlanOf(from, raw, rs);
     if (pl.err) return toast(daErr(pl));
+    if (rs && raw === '') return toast(T('da_err_pct'));
     let file = null, nofile = false;
     try { file = await attachFile(PEND.da); } catch (e) { return toast(e && e.message && /25 MB/.test(e.message) ? e.message : T('ord_fail')); }
     if (file && file.none) { file = null; nofile = true; }
     const no = $('#nd-no').value.trim(), dt = C.parseDMY($('#nd-dt').value) || '', oid = Store.uid();
-    (S.orders || (S.orders = [])).push({ id: oid, title: 'ಡಿಎ ಆದೇಶ · DA order', no, date: dt || from, area: 'da', note: 'DA ' + tot + '% w.e.f. ' + C.fmtDMY(from), file });
+    (S.orders || (S.orders = [])).push({ id: oid, title: 'ಡಿಎ ಆದೇಶ · DA order', no, date: dt || from, area: 'da', note: (rs ? 'DA restarts at ' : 'DA ') + tot + '% w.e.f. ' + C.fmtDMY(from), file });
     const rows = S.rules.da || (S.rules.da = []);
-    rows.push({ from, inc: pl.inc, order: no, oid });
+    rows.push(rs ? { from, inc: pl.inc, order: no, oid, reset: true } : { from, inc: pl.inc, order: no, oid });
     rows.sort((a, b) => (a.from || '') < (b.from || '') ? -1 : 1);
     Store.touch('profile'); Store.save(); PEND.da = null;
     toast(nofile ? T('ord_nofile') : T('da_saved').replace('{p}', tot).replace('{d}', C.fmtDMY(from)));
@@ -1228,7 +1256,7 @@
         <label class="f wide"><span>${T('cs_pr_on')}</span><select id="nf-on">${selOpts([['0', T('cs_pr_on0')], ['1', T('cs_pr_on1')]], '0')}</select></label>
         <label class="f wide"><span>${T('rr_pm')}</span><input type="text" id="nf-master" autocomplete="off" placeholder="${esc(String(dflt).slice(0, 40))}…"></label>
         <label class="f wide"><span>${T('fit_step')}</span><input type="text" id="nf-step" inputmode="decimal" autocomplete="off" placeholder="100"></label></div>
-      <div class="filerow">${fileBtn('nf-file', '📎 ' + T('ord_pick'))}<span class="mut" id="nf-fn">${T('ord_none')}</span></div><p class="note">${T('ord_pick_h')}</p>
+      <div class="filerow">${fileBtn('nf-file', '📎 ' + T('ord_pick'))}<span class="mut" id="nf-fn">${T('ord_none')}</span></div><p class="note">${pickHint()}</p>
       <label class="chk"><input type="checkbox" id="nf-use" checked> ${T('fit_use')}</label>
       <button class="btn pri" data-act="fadd">${T('save')}</button>`);
     if (!set) return list + add;
@@ -2277,7 +2305,7 @@
   function arState() {
     const dt = C.daTable(S.rules);
     if (!UI.ar || (dt.length && !dt.some(x => x.from === UI.ar.row))) {
-      const last = dt[dt.length - 1];
+      const last = dt.filter(x => !x.reset).pop();
       UI.ar = { row: last ? last.from : '', from: last ? last.from.slice(0, 7) : '', to: prevMonth(today.slice(0, 7)), basic: lastBasic(), mk: today.slice(0, 7), rec: '' };
     }
     return UI.ar;
@@ -2327,7 +2355,7 @@
   }
   function rulesArrears() {
     const a = arState(), dt = C.daTable(S.rules);
-    const rowOpts = dt.map(x => [x.from, `${C.fmtDMY(x.from)} · +${x.inc}% → ${x.pct}%`]);
+    const rowOpts = dt.filter(x => !x.reset).map(x => [x.from, `${C.fmtDMY(x.from)} · ${incTxt(x.inc)}% → ${x.pct}%`]);
     const sel = `<div class="grid2">
       <label class="f wide"><span>${T('ar_order')}</span><select id="ar-row">${selOpts(rowOpts, a.row)}</select></label>
       <label class="f"><span>${T('ar_from')}</span><input type="month" id="ar-from" value="${esc(a.from)}"></label>
@@ -2670,7 +2698,7 @@
   }
 
   /* ================= CALCULATORS, BACKUP, LOCK, RULE SETS (Update 2) ================= */
-  const APP_VER = '2.5.5';
+  const APP_VER = '2.6';
   /* a private copy that carries its owner's own salary history says so, instead of 'sample data' */
   const MINE = () => !!(window.PERSONAL_SEED && window.PERSONAL_SEED.hist) || !!S.own;
   const plGet = p => { const o = p.split('.').reduce((a, k) => (a == null ? a : a[k]), S.plan || {}); return o == null || o === '' ? '' : o; };
@@ -3257,7 +3285,7 @@
   }
   function daRows() {
     const R = S.rules, t = C.daTable(R), now = C.rowOn(t, today);
-    return `<div class="scroll"><table class="cmp ar"><thead><tr><th>${T('cf_from')}</th><th class="r">DA / DR %</th><th class="r">+</th></tr></thead><tbody>${t.slice(-8).reverse().map(x => `<tr class="${now && x.from === now.from ? 'sub' : ''}"><td>${C.fmtDMY(x.from)}</td><td class="r">${+x.pct.toFixed(2)}</td><td class="r">${+x.inc.toFixed(2)}</td></tr>`).join('')}</tbody></table></div>`;
+    return `<div class="scroll"><table class="cmp ar"><thead><tr><th>${T('cf_from')}</th><th class="r">DA / DR %</th><th class="r">+</th></tr></thead><tbody>${t.slice(-8).reverse().map(x => `<tr class="${now && x.from === now.from ? 'sub' : ''}"><td>${C.fmtDMY(x.from)}</td><td class="r">${+x.pct.toFixed(2)}</td><td class="r">${x.reset ? '↺' : +x.inc.toFixed(2)}</td></tr>`).join('')}</tbody></table></div>`;
   }
   function retCf() {
     const f = UI.cff || 'core', set = C.retSetOn(S.rules, today) || {};
@@ -3793,7 +3821,7 @@
   function viewAbout() {
     const para = t => t.split('\n').map(x => `<p>${esc(x)}</p>`).join('');
     return card(T('about'), `<p>${T('about_text')}</p>${kv(T('ver_h'), APP_VER)}<button class="btn" data-act="updcheck">${T('uc_btn')}</button><p class="note">${T('uc_note')}</p>`)
-      + card(T('ver_log'), `<ul class="vlog">${[['2.5.5', 12], ['2.5.4', 11], ['2.5.3', 10], ['2.5.2', 9], ['2.5.1', 8], ['2.5', 7], ['2.4', 6], ['2.3', 5], ['2.1', 4], ['2.0', 3], ['1.1', 2], ['1.0', 1]].map(x => `<li><b>${x[0]}</b> ${T('ver_' + x[1])}</li>`).join('')}</ul>`)
+      + card(T('ver_log'), `<ul class="vlog">${[['2.6', 13], ['2.5.5', 12], ['2.5.4', 11], ['2.5.3', 10], ['2.5.2', 9], ['2.5.1', 8], ['2.5', 7], ['2.4', 6], ['2.3', 5], ['2.1', 4], ['2.0', 3], ['1.1', 2], ['1.0', 1]].map(x => `<li><b>${x[0]}</b> ${T('ver_' + x[1])}</li>`).join('')}</ul>`)
       + card(T('pv_h'), para(T('pv_text'))) + card(T('tm_h'), para(T('tm_text')));
   }
 
@@ -3929,7 +3957,7 @@
       if (el.id === 'nd-from') daHint();
       return;
     }
-    if (el.id === 'nd-pct') return daHint();
+    if (el.id === 'nd-pct' || el.id === 'nd-reset') return daHint();
     if (el.id === 'fx-basic') return fxLive(el);
     if (el.id === 'gw-c') { UI.gwc = el.value; const r = $('#gwRes'); if (r) r.innerHTML = gpPwRes(); return; }
     if (el.id === 'gl-pay' || el.id === 'gl-bal') { if (el.id === 'gl-pay') UI.glp = el.value; else UI.glb = el.value; const r = $('#glRes'); if (r) r.innerHTML = gpLimRes(); const r2 = $('#gwRes'); if (r2) r2.innerHTML = gpPwRes(); return; }
@@ -3991,6 +4019,7 @@
     }
     if (el.id === 'lv-t') return lvSync('type');
     if (el.id === 'lv-part') return lvSync('part');
+    if (el.id === 'nd-reset') return daHint();
     if (el.id === 'bk-file') return pickBackup(el);
     if (el.id === 'bk-pw-on') { UI.bkpw = el.checked; return render(true); }
     if (el.id === 'nd-file' || el.id === 'nf-file') { const k = el.id === 'nd-file' ? 'da' : 'fit'; PEND[k] = el.files && el.files[0] || null; const nm = $('#' + (k === 'da' ? 'nd-fn' : 'nf-fn')); if (nm) nm.textContent = PEND[k] ? PEND[k].name : T('ord_none'); return; }
@@ -4145,6 +4174,7 @@
       case 'ly': { const lf = C.mergeRules(S.rules).leaveFrom; if (lf && UI.ly + +v < +lf.slice(0, 4)) break; UI.ly += +v; render(true); break; }
       case 'am': { const k = UI.am || today.slice(0, 7); UI.am = C.addMonthsKey(k, +v); UI.ad = ''; render(true); break; }
       case 'atday': UI.ad = UI.ad === v ? '' : v; render(true); break;
+      case 'openfile': e.preventDefault(); openFile(v); break;
       case 'atmore': { e.preventDefault(); const open = UI.atMore || UI.atErr; UI.atMore = !open; UI.atErr = null; render(true); break; }
       case 'attchk': {
         if (attGate(today)) break;
