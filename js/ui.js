@@ -1682,7 +1682,7 @@
   function camOverlay(enrol) {
     const old = $('#camov'); if (old) old.remove();
     const ov = document.createElement('div'); ov.id = 'camov'; ov.className = 'camov';
-    ov.innerHTML = `<div class="camin" role="dialog" aria-modal="true"><h3 id="cam-t">${T(enrol ? 'cam_enrol_title' : 'cam_title')}</h3>${enrol ? `<p class="note">${T('cam_enrol_help')}</p>` : ''}<div class="camvw"><video id="cam-v" autoplay muted playsinline></video><div class="camoval"></div></div><p id="cam-s" class="cams"></p><button class="btn" id="cam-x" type="button">${T('cancel')}</button></div>`;
+    ov.innerHTML = `<div class="camin" role="dialog" aria-modal="true"><h3 id="cam-t">${T(enrol ? 'cam_enrol_title' : 'cam_title')}</h3>${enrol ? `<p class="note">${T('cam_enrol_help')}</p>` : ''}<div class="camvw"><video id="cam-v" autoplay muted playsinline></video><div class="camoval"></div></div><p id="cam-s" class="cams"></p><p id="cam-d" class="camd" aria-hidden="true"></p><button class="btn" id="cam-x" type="button">${T('cancel')}</button></div>`;
     document.body.appendChild(ov);
     $('#cam-x').onclick = () => { if (window.Face) Face.stop(); };
     return ov;
@@ -1693,8 +1693,10 @@
     UI.atErr = null;
     if (!(window.Face && Face.available())) { UI.atErr = { r: 'nocamera' }; return render(true); }
     const f = S.profile.face, have = !!(f && f.d && f.d.length >= 128 * 3), enrol = !have || !kind;
-    const ov = camOverlay(enrol), say = (c, x) => { const s = $('#cam-s'); if (s) { s.textContent = T('cam_' + c) + (x ? ' ' + x : ''); s.dataset.c = c; } };
-    const r = await Face.scan($('#cam-v'), say, Object.assign(enrol ? { mode: 'enrol' } : { mode: 'verify', tpl: f.d }, window.__faceOpts));
+    const ov = camOverlay(enrol), say = (c, x) => { const s = $('#cam-s'); if (s) { s.textContent = T('cam_' + c) + (x ? ' ' + x : ''); s.dataset.c = c; } const v = $('.camoval'); if (v) v.dataset.c = c; };
+    /* what the camera sees, every frame: face size, head turn, eye opening — so that the person can see for themselves what to change */
+    const meter = m => { const d = $('#cam-d'); if (d) d.textContent = `${T('cam_m_face')} ${Math.round((m.w || 0) * 100)}%` + (m.dy != null ? ` · ${T('cam_m_turn')} ${m.dy.toFixed(2)}` : '') + (m.eye != null ? ` · ${T('cam_m_eye')} ${Math.round(m.eye * 100)}%` : ''); };
+    const r = await Face.scan($('#cam-v'), say, Object.assign(enrol ? { mode: 'enrol' } : { mode: 'verify', tpl: f.d }, { meter }, window.__faceOpts));
     if (r.ok) { say('ok'); await sleep(450); }
     ov.remove();
     if (!r.ok) { if (r.reason !== 'cancel') { UI.atErr = { r: r.reason }; render(true); } return; }
@@ -2931,7 +2933,7 @@
   }
 
   /* ================= CALCULATORS, BACKUP, LOCK, RULE SETS (Update 2) ================= */
-  const APP_VER = '2.7';
+  const APP_VER = '2.7.1';
   /* a private copy that carries its owner's own salary history says so, instead of 'sample data' */
   const MINE = () => !!(window.PERSONAL_SEED && window.PERSONAL_SEED.hist) || !!S.own;
   const plGet = p => { const o = p.split('.').reduce((a, k) => (a == null ? a : a[k]), S.plan || {}); return o == null || o === '' ? '' : o; };
@@ -4054,7 +4056,7 @@
   function viewAbout() {
     const para = t => t.split('\n').map(x => `<p>${esc(x)}</p>`).join('');
     return card(T('about'), `<p>${T('about_text')}</p>${kv(T('ver_h'), APP_VER)}<button class="btn" data-act="updcheck">${T('uc_btn')}</button><p class="note">${T('uc_note')}</p>`)
-      + card(T('ver_log'), `<ul class="vlog">${[['2.7', 14], ['2.6', 13], ['2.5.5', 12], ['2.5.4', 11], ['2.5.3', 10], ['2.5.2', 9], ['2.5.1', 8], ['2.5', 7], ['2.4', 6], ['2.3', 5], ['2.1', 4], ['2.0', 3], ['1.1', 2], ['1.0', 1]].map(x => `<li><b>${x[0]}</b> ${T('ver_' + x[1])}</li>`).join('')}</ul>`)
+      + card(T('ver_log'), `<ul class="vlog">${[['2.7.1', 15], ['2.7', 14], ['2.6', 13], ['2.5.5', 12], ['2.5.4', 11], ['2.5.3', 10], ['2.5.2', 9], ['2.5.1', 8], ['2.5', 7], ['2.4', 6], ['2.3', 5], ['2.1', 4], ['2.0', 3], ['1.1', 2], ['1.0', 1]].map(x => `<li><b>${x[0]}</b> ${T('ver_' + x[1])}</li>`).join('')}</ul>`)
       + card(T('pv_h'), para(T('pv_text'))) + card(T('tm_h'), para(T('tm_text')));
   }
 

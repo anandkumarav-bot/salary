@@ -958,3 +958,14 @@ table.ttab th small { font-weight: 600; opacity: .8; }
 .banner h3.rgrp { margin: 2px 0 0; }
 .banner .btnrow { margin-top: 2px; }
 details#or-man > .note:first-of-type { margin-top: 0; }
+
+/* 2.7: face check — the oval shows how the camera sees you (amber: change the distance; green: good) */
+.camoval { transition: border-color .15s; }
+.camoval[data-c="closer"], .camoval[data-c="back"] { border-style: solid; border-color: #f5a623; }
+.camoval[data-c="hold"], .camoval[data-c="enrol"], .camoval[data-c="ok"] { border-style: solid; border-color: #2fbf71; }
+.cams[data-c="closer"], .cams[data-c="back"] { color: var(--gold); }
+.camd { margin: 0; font-size: 12px; color: var(--mut); min-height: 1.3em; font-variant-numeric: tabular-nums; }
+/* the camera window never grows past the screen: the picture gets smaller on a short screen and the window scrolls if it must */
+.camin { max-height: 100%; overflow-y: auto; box-sizing: border-box; }
+.camvw { max-height: min(56vh, 380px); }
+@media (max-height: 700px) { .camvw { max-height: 40vh; } }
