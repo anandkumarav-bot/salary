@@ -117,7 +117,7 @@
   const BI = (k, sep) => { const v = K[k]; if (!v) return esc(k); return sec(S.lang === 'kn' ? (sep ? `${esc(v[1])} ${sep} ${esc(v[0])}` : `${esc(v[1])} (${esc(v[0])})`) : esc(v[1])); };
   const subTabs = (list, cur, act) => `<div class="subtabs" role="tablist">${list.map(([v, l]) => `<button type="button" role="tab" aria-selected="${cur === v}" class="${cur === v ? 'on' : ''}" data-act="${act}" data-v="${v}">${l}</button>`).join('')}</div>`;
   /* the Statement parts as a grid of big buttons (no sideways scrolling): two to a row, the open one filled */
-  const stTabs = cur => `<div class="stgrid" role="tablist">${[['sum', T('st_sum')], ['head', T('st_head')], ['extra', T('st_extra')], ['exrc', T('er_title')], ['ded', T('st_ded')], ['daar', T('st_daar')], ['slip', T('st_slip')], ['attr', T('st_attr')]].map(([v, l]) =>
+  const stTabs = cur => `<div class="stgrid" role="tablist">${[['sum', T('st_sum')], ['head', T('st_head')], ['svc', T('st_svc')], ['extra', T('st_extra')], ['exrc', T('er_title')], ['ded', T('st_ded')], ['daar', T('st_daar')], ['slip', T('st_slip')], ['attr', T('st_attr')]].map(([v, l]) =>
     `<button type="button" role="tab" aria-selected="${cur === v}" class="${cur === v ? 'on' : ''}" data-act="stab" data-v="${v}">${l}</button>`).join('')}</div>`;
   const txTabs = cur => subTabs([['inputs', T('tx_inputs')], ['result', T('tx_result')], ['form', T('tx_form')]], cur, 'ttab');
   const dayTxt = d => `${d} ${+d === 1 ? T('day_one') : T('day_many')}`;
@@ -572,6 +572,52 @@
     return card(T('hw_t'), t, 'flush') + card(T('hw_table'), wideTable(D));
   }
 
+  /* ---- Service totals: every month entered since joining, added up by financial year and by head ---- */
+  function svcData() {
+    const by = {}, tot = new Array(CV_N).fill(0); let n = 0, calc = 0, first = '', last = '';
+    Object.keys(S.months).sort().forEach(k => {
+      const m = S.months[k], c = m ? cells(m) : null;
+      if (!c || !(c[CV.gross] > 0 || c[CV.ded] > 0)) return;
+      const fy = C.fyStart(k + '-01'), o = by[fy] || (by[fy] = { fy, n: 0, c: 0, v: new Array(CV_N).fill(0) });
+      o.n++; n++; if (m.calc) { o.c++; calc++; }
+      c.forEach((x, i) => { o.v[i] += x; tot[i] += x; });
+      if (!first) first = k; last = k;
+    });
+    const doj = String(S.profile.doj || '').slice(0, 7), now = today.slice(0, 7);
+    const span = /^\d{4}-\d{2}$/.test(doj) && doj <= now ? (+now.slice(0, 4) - +doj.slice(0, 4)) * 12 + (+now.slice(5) - +doj.slice(5)) + 1 : 0;
+    return { rows: Object.keys(by).map(Number).sort((a, b) => a - b).map(k => by[k]), tot, n, calc, span, doj, first, last };
+  }
+  /* Yearly Statement: the Monthly Statement's columns, one row for each financial year since joining, and the total of all years */
+  function yearlyCard(D) {
+    const x = D.tot, H = CV_H.map(h => T(h));
+    if (!D.n) return '';
+    const th = i => `<th class="${i === CV.gross ? 'gr' : i === CV.ded ? 'dr' : ''}">${H[i]}</th>`;
+    const head = `<tr class="grp"><th class="mo" rowspan="2">${T('fy')}</th><th class="ge" colspan="${CV.gross + 1}"><span>${T('earn')}</span></th><th class="gd" colspan="${CV.ded - CV.gross}"><span>${T('ded')}</span></th><th rowspan="2">${H[CV.net]}</th></tr><tr>${CV_H.slice(0, CV.net).map((q, i) => th(i)).join('')}</tr>`;
+    const body = D.rows.map(o => `<tr><td class="mo">${C.fyLabel(o.fy)}<small class="xb">${o.n} ${T(o.n === 1 ? 'sv_mo1' : 'sv_mo')}</small></td>${cvRow(o.v)}</tr>`).join('');
+    return card(BI('ys_title'), `<div class="mtabwrap"><table class="mtab full"><thead>${head}</thead><tbody>${body}</tbody><tfoot><tr><td class="mo">${T('total')}<small class="xb">${D.n} ${T(D.n === 1 ? 'sv_mo1' : 'sv_mo')}</small></td>${cvRow(x)}</tr></tfoot></table></div><p class="note padx">${T('ys_note').replace('{n}', D.n)}</p>`, 'flush');
+  }
+  function svcView() {
+    const D = svcData(), x = D.tot, gpf = S.profile.pf === 'GPF', H = CV_H.map(h => T(h)), v = a => '₹' + n0(a);
+    if (!D.n) return card(T('sv_title'), `<p class="mut">${T('sv_none')}</p>`);
+    const pct = (a, b) => b > 0 ? (Math.round(a / b * 1000) / 10) + '%' : '–';
+    let h = card(T('sv_title'), `<div class="tiles"><div class="tile sm"><span>${T('sb_gross')}</span><b>${inr(x[CV.gross])}</b></div><div class="tile sm"><span>${T('sb_ded')}</span><b class="dr">${inr(x[CV.ded])}</b></div><div class="tile sm"><span>${T('sb_net')}</span><b class="cr">${inr(x[CV.net])}</b></div></div>
+      <p class="note">${T('sv_cov').replace('{n}', D.n).replace('{a}', moLbl(D.first)).replace('{b}', moLbl(D.last))}${D.span > D.n ? ' ' + T('sv_gap').replace('{t}', D.span).replace('{d}', C.fmtDMY(S.profile.doj)).replace('{m}', D.span - D.n) : ''}</p>
+      ${D.calc ? `<p class="note">${T('sv_calc').replace('{c}', D.calc)}</p>` : ''}`);
+    h += yearlyCard(D);
+    /* all the years together: how much each head gave (earnings) or took (deductions) */
+    const E = [CV.basic, CV.da, CV.hra, CV.cca, CV.med, CV.spl, CV.oe].filter(i => x[i] || i < 3).map(i => [H[i], x[i]]);
+    const Dd = [CV.kgid, CV.gpf, CV.nps, CV.gis, CV.pt, CV.fa, CV.kgidl, CV.srd, CV.sln, CV.lic, CV.medd, CV.tds, CV.orc].filter(i => x[i] || (i === CV.kgid || i === (gpf ? CV.gpf : CV.nps) || i === CV.gis || i === CV.pt)).map(i => [H[i], x[i]]);
+    const rows = [];
+    for (let i = 0; i < Math.max(E.length, Dd.length); i++) {
+      const a = E[i], b = Dd[i];
+      rows.push(`<tr>${a ? `<td>${a[0]}</td><td class="r">${v(a[1])}<small class="xb">${pct(a[1], x[CV.gross])}</small></td>` : '<td></td><td></td>'}${b ? `<td>${b[0]}</td><td class="r">${v(b[1])}<small class="xb">${pct(b[1], x[CV.ded])}</small></td>` : '<td></td><td></td>'}</tr>`);
+    }
+    rows.push(`<tr class="tt"><td>${H[CV.gross]}</td><td class="r">${v(x[CV.gross])}</td><td>${H[CV.ded]}</td><td class="r">${v(x[CV.ded])}</td></tr>`);
+    rows.push(`<tr class="net"><td colspan="2">${H[CV.net]}</td><td colspan="2" class="r">${v(x[CV.net])}</td></tr>`);
+    h += card(T('sv_heads'), `<table class="ttab"><colgroup><col style="width:26%"><col style="width:24%"><col style="width:26%"><col style="width:24%"></colgroup><thead><tr><th colspan="2">${T('earn')} <small>(% ${T('sv_pg')})</small></th><th colspan="2">${T('ded')} <small>(% ${T('sv_pd')})</small></th></tr></thead><tbody>${rows.join('')}</tbody></table>`, 'flush');
+    return h;
+  }
+
   /* Deduction details: heads are the columns (the Excel order: KGID, GPF, NPS, GIS, PT, FA, KGID loan, Society RD, Society loan, then the rest), months are the rows */
   const DK = [CV.kgid, CV.gpf, CV.nps, CV.gis, CV.pt, CV.fa, CV.kgidl, CV.srd, CV.sln, CV.lic, CV.medd, CV.tds, CV.orc, CV.ded];
   /* Deduction details by month: one column for every KGID bond (headed with its bond number), then the KGID total,
@@ -650,6 +696,7 @@
     const D = fyData(), sub = UI.ssub || 'sum', x = D.tot;
     const exp = `<div class="actrow"><button class="btn small" data-act="export">${T('export_xlsx')}</button></div>`;
     if (sub === 'daar') return stTabs(sub) + rulesArrears();
+    if (sub === 'svc') return stTabs(sub) + svcView() + exp;
     let h = stTabs(sub) + fyLine();
     if (sub === 'extra') return h + extrasOnlyCard();
     if (sub === 'exrc') return h + extrasCard();
@@ -659,7 +706,7 @@
     if (sub === 'attr') return h + monthChips() + attRepView();
     h += card(T('sum_fy'), `<div class="tiles"><div class="tile sm"><span>${T('sb_gross')}</span><b>${inr(x[CV.gross])}</b></div><div class="tile sm"><span>${T('sb_ded')}</span><b class="dr">${inr(x[CV.ded])}</b></div><div class="tile sm"><span>${T('sb_net')}</span><b class="cr">${inr(x[CV.net])}</b></div></div>
       <p class="note">${D.n} / 12 ${T('months_entered')}</p>`);
-    return h + monthlyCard(D) + exp;
+    return h + monthlyCard(D) + yearlyCard(svcData()) + exp;
   }
 
   /* ================= LEAVE ================= */
@@ -1124,7 +1171,7 @@
     const ss = UI.ss || 'att';
     const tabs = [['att', T('ss_att')], ['da', T('ss_da')], ['fit', T('ss_fit')], ['sch', T('ss_sch')]];
     return `<h2 class="pgt">${T('settings')}</h2><div class="seg ssseg">${tabs.map(([v, l]) => `<button type="button" class="${ss === v ? 'on' : ''}" data-act="sset" data-v="${v}">${l}</button>`).join('')}</div>`
-      + (ss === 'da' ? setDa() : ss === 'fit' ? setFit() : ss === 'sch' ? setScheme() : attSettings());
+      + (ss === 'da' ? orderCard('da') + setDa() : ss === 'fit' ? orderCard('fit') + setFit() : ss === 'sch' ? setScheme() : attSettings());
   }
   const fileBtn = (id, label) => `<label class="btn filebtn">${label}<input type="file" id="${id}" accept=".pdf,application/pdf,image/*"></label>`;
   const orderLink = f => f && f.local ? `<a class="pdfl" href="#" data-act="openfile" data-v="${esc(f.id)}">📎 ${T('ord_open')}${f.name ? ' · ' + esc(f.name) : ''}</a>` : f && /^(\/_blob\/|https:\/\/)/.test(f.url || '') ? `<a class="pdfl" href="${esc(f.url)}" target="_blank" rel="noopener">📎 ${T('ord_open')}${f.name ? ' · ' + esc(f.name) : ''}</a>` : '';
@@ -1133,7 +1180,7 @@
     const DBN = 'salrec-files', ST = 'f';
     const open = () => new Promise((res, rej) => { if (!window.indexedDB) return rej(new Error('no idb')); const q = indexedDB.open(DBN, 1); q.onupgradeneeded = () => q.result.createObjectStore(ST); q.onsuccess = () => res(q.result); q.onerror = () => rej(q.error); });
     const run = (mode, fn) => open().then(db => new Promise((res, rej) => { const t = db.transaction(ST, mode), r = fn(t.objectStore(ST)); t.oncomplete = () => { db.close(); res(r.result); }; t.onerror = t.onabort = () => { db.close(); rej(t.error); }; }));
-    return { put: (id, f) => run('readwrite', s => s.put(f, id)), get: id => run('readonly', s => s.get(id)) };
+    return { put: (id, f) => run('readwrite', s => s.put(f, id)), get: id => run('readonly', s => s.get(id)), del: id => run('readwrite', s => s.delete(id)) };
   })();
   const pickHint = () => T(window.claude && window.claude.use ? 'ord_pick_h' : 'ord_pick_h2');
   async function openFile(id) {
@@ -1157,20 +1204,23 @@
   const daErr = p => ({ date: T('da_err_date'), pct: T('da_err_pct'), dup: T('da_err_dup'), later: T('da_err_later').replace('{d}', C.fmtDMY(p.at || '')), low: T('da_err_low').replace('{c}', p.cur) })[p.err];
 
   function setDa() {
-    PEND.da = null;
+    const o = UI.or, pre = o && o.kind === 'da' && o.pre || null;
+    PEND.da = pre ? o.file : null;
     const R = C.mergeRules(S.rules), dt = C.daTable(R);
-    const orderOf = x => { const q = (S.rules.da || []).find(r => r && r.from === x.from) || {}, o = q.oid ? (S.orders || []).find(z => z.id === q.oid) : null; return { no: q.order || (o && o.no) || '', file: o && o.file }; };
-    const rows = dt.map(x => { const o = orderOf(x); return `<div class="entry"><div><b>${C.fmtDMY(x.from)}</b> ${pill(x.pct + '%', 'ok')}<div class="mut">${incTxt(x.inc)}${x.reset ? ' · ' + T('da_reset_tag') : ''}${o.no ? ' · ' + esc(o.no) : ''}</div>${orderLink(o.file)}</div></div>`; }).join('');
-    return card(T('da_up_h'), `<p class="note">${T('da_up_note')}</p><div class="grid2">
-        ${dateRaw('nd-from', T('eff_from'), '')}
-        <label class="f"><span>${T('da_up_pct')}</span><input type="text" id="nd-pct" inputmode="decimal" autocomplete="off" placeholder="0"></label>
-        <label class="f"><span>${T('gov_no')}</span><input type="text" id="nd-no" autocomplete="off"></label>
-        ${dateRaw('nd-dt', T('ord_date'), '')}</div>
-      <label class="chk"><input type="checkbox" id="nd-reset"> ${T('da_reset')}</label><p class="note">${T('da_reset_h')}</p>
-      <p class="note" id="nd-hint">${T('da_up_hint0')}</p>
-      <div class="filerow">${fileBtn('nd-file', '📎 ' + T('ord_pick'))}<span class="mut" id="nd-fn">${T('ord_none')}</span></div><p class="note">${pickHint()}</p>
-      <button class="btn pri" data-act="daord">${T('save')}</button>`)
-      + card(T('da_list_h'), `<div class="entry"><div><b>${T('da_list_base')}</b></div><span class="amt">${R.daBase}%</span></div>${rows}
+    const orderOf = x => { const q = (S.rules.da || []).find(r => r && r.from === x.from) || {}, od = q.oid ? (S.orders || []).find(z => z.id === q.oid) : null; return { no: q.order || (od && od.no) || '', file: od && od.file }; };
+    const rows = dt.map(x => { const od = orderOf(x); return `<div class="entry"><div><b>${C.fmtDMY(x.from)}</b> ${pill(x.pct + '%', 'ok')}<div class="mut">${incTxt(x.inc)}${x.reset ? ' · ' + T('da_reset_tag') : ''}${od.no ? ' · ' + esc(od.no) : ''}</div>${orderLink(od.file)}</div></div>`; }).join('');
+    const open = o && (o.open && o.kind === 'da' || o.err || o.kind === 'none') ? ' open' : '';
+    const hint0 = pre && pre.from && pre.pct != null ? daHintText(pre.from, String(pre.pct), !!pre.reset) : T('da_up_hint0');
+    const man = `<details class="card add" id="or-man"${open}><summary>${T('or_man_h')}</summary><p class="note">${T('da_up_note')}</p><div class="grid2">
+        ${dateRaw('nd-from', T('eff_from'), pre ? C.fmtDMY(pre.from || '') : '')}
+        <label class="f"><span>${T('da_up_pct')}</span><input type="text" id="nd-pct" inputmode="decimal" autocomplete="off" placeholder="0" value="${esc(pre && pre.pct != null ? pre.pct : '')}"></label>
+        <label class="f"><span>${T('gov_no')}</span><input type="text" id="nd-no" autocomplete="off" value="${esc(pre ? pre.no || '' : '')}"></label>
+        ${dateRaw('nd-dt', T('ord_date'), pre ? C.fmtDMY(pre.date || '') : '')}</div>
+      <label class="chk"><input type="checkbox" id="nd-reset"${pre && pre.reset ? ' checked' : ''}> ${T('da_reset')}</label><p class="note">${T('da_reset_h')}</p>
+      <p class="note" id="nd-hint">${hint0}</p>
+      <div class="filerow">${fileBtn('nd-file', '📎 ' + T('ord_pick'))}<span class="mut" id="nd-fn">${PEND.da ? esc(PEND.da.name) : T('ord_none')}</span></div><p class="note">${pickHint()}</p>
+      <button class="btn pri" data-act="daord">${T('save')}</button></details>`;
+    return man + card(T('da_list_h'), `<div class="entry"><div><b>${T('da_list_base')}</b></div><span class="amt">${R.daBase}%</span></div>${rows}
         <p class="note">${T('da_arr_note')}</p><div class="btnrow"><button class="btn small" data-act="rgo" data-v="arrears">${T('r_arrears')} ›</button><button class="btn small ghost" data-act="rgo" data-v="dahra">${T('da_list_edit')} ›</button></div>`);
   }
   /* the plan of a DA order from the boxes; a typed 0 without the "new pay scale" tick is a total that is too low, not a missing one */
@@ -1179,13 +1229,24 @@
     if (pl.err === 'pct' && !rs && raw !== '') { const R = C.mergeRules(S.rules), c = C.rateOn(C.daTable(R), from); return { err: 'low', cur: c == null ? C.num(R.daBase) : c }; }
     return pl;
   }
+  function daHintText(from, raw, rs) {
+    if (!from || raw === '') return T('da_up_hint0');
+    const pl = daPlanOf(from, raw, rs), tot = pctIn(raw);
+    return pl.err ? daErr(pl) : rs ? T('da_up_hint_r').replace('{c}', pl.cur).replace('{t}', tot) : T('da_up_hint').replace('{c}', pl.cur).replace('{i}', pl.inc);
+  }
   function daHint() {
     const el = $('#nd-hint'); if (!el) return;
-    const rs = !!($('#nd-reset') && $('#nd-reset').checked), raw = String($('#nd-pct').value || '').trim();
-    const from = C.parseDMY($('#nd-from').value), tot = pctIn(raw);
-    if (!from || raw === '') { el.textContent = T('da_up_hint0'); return; }
-    const pl = daPlanOf(from, raw, rs);
-    el.textContent = pl.err ? daErr(pl) : rs ? T('da_up_hint_r').replace('{c}', pl.cur).replace('{t}', tot) : T('da_up_hint').replace('{c}', pl.cur).replace('{i}', pl.inc);
+    el.textContent = daHintText(C.parseDMY($('#nd-from').value), String($('#nd-pct').value || '').trim(), !!($('#nd-reset') && $('#nd-reset').checked));
+  }
+  /* one DA order into the app: its row in the DA table and its entry in the list of orders (the PDF already attached, or null) */
+  function daAddRow(o) {
+    const oid = Store.uid(), tot = C.num(o.total), no = o.no || '';
+    (S.orders || (S.orders = [])).push({ id: oid, title: 'ಡಿಎ ಆದೇಶ · DA order', no, date: o.date || o.from, area: 'da', note: (o.reset ? 'DA restarts at ' : 'DA ') + tot + '% w.e.f. ' + C.fmtDMY(o.from), file: o.file || null });
+    const rows = S.rules.da || (S.rules.da = []);
+    rows.push(o.reset ? { from: o.from, inc: o.plan.inc, order: no, oid, reset: true } : { from: o.from, inc: o.plan.inc, order: no, oid });
+    rows.sort((a, b) => (a.from || '') < (b.from || '') ? -1 : 1);
+    Store.touch('profile'); Store.save();
+    return { oid };
   }
   async function daOrderSave() {
     const rs = !!($('#nd-reset') && $('#nd-reset').checked), raw = String($('#nd-pct').value || '').trim();
@@ -1195,14 +1256,184 @@
     let file = null, nofile = false;
     try { file = await attachFile(PEND.da); } catch (e) { return toast(e && e.message && /25 MB/.test(e.message) ? e.message : T('ord_fail')); }
     if (file && file.none) { file = null; nofile = true; }
-    const no = $('#nd-no').value.trim(), dt = C.parseDMY($('#nd-dt').value) || '', oid = Store.uid();
-    (S.orders || (S.orders = [])).push({ id: oid, title: 'ಡಿಎ ಆದೇಶ · DA order', no, date: dt || from, area: 'da', note: (rs ? 'DA restarts at ' : 'DA ') + tot + '% w.e.f. ' + C.fmtDMY(from), file });
-    const rows = S.rules.da || (S.rules.da = []);
-    rows.push(rs ? { from, inc: pl.inc, order: no, oid, reset: true } : { from, inc: pl.inc, order: no, oid });
-    rows.sort((a, b) => (a.from || '') < (b.from || '') ? -1 : 1);
-    Store.touch('profile'); Store.save(); PEND.da = null;
+    const no = $('#nd-no').value.trim(), dt = C.parseDMY($('#nd-dt').value) || '';
+    daAddRow({ from, plan: pl, total: tot, reset: rs, no, date: dt, file });
+    PEND.da = null; UI.or = null;
     toast(nofile ? T('ord_nofile') : T('da_saved').replace('{p}', tot).replace('{d}', C.fmtDMY(from)));
     render(true);
+  }
+
+  /* ================= ORDER READING: the order is uploaded, the app reads it, adds it when it is clear and shows the next step ================= */
+  const OR = { busy: false };
+  const orPct = v => v == null || v === '' ? '?' : String(v);
+  const orSrc = t => t ? `<p class="note orsrc">${T('or_src')} “${esc(String(t).slice(0, 240))}”</p>` : '';
+  const orHead = o => o.head && (o.head.no || o.head.date) ? `<p class="mut">${T('or_ord')}: ${esc(o.head.no || '–')}${o.head.date ? ' · ' + C.fmtDMY(o.head.date) : ''}</p>` : '';
+  const orSort = (a, b) => (a || '9') < (b || '9') ? -1 : (a || '9') > (b || '9') ? 1 : 0;
+  function orderCard() {
+    return card(T('or_h'), `<p class="note">${T('or_note')}</p><div class="filerow">${fileBtn('or-file', T('or_pick'))}</div>
+      <p class="note" id="or-prog" aria-live="polite"></p><div id="or-res">${orderResult(UI.ss || 'att')}</div><p class="note">${T('or_foot')}</p>`);
+  }
+  function orderResult(tab) {
+    const o = UI.or; if (!o) return '';
+    if (o.err) return `<div class="banner warn"><div>${T(o.err === 'nolib' ? 'or_nolib' : 'or_unread')}</div></div>`;
+    if (o.kind === 'none') return `<div class="banner warn"><div>${T('or_none')}</div></div>`;
+    if (o.kind === 'other') return `<div class="banner gold"><div>${T('or_other')}</div></div>` + (o.skipped || []).slice(0, 2).map(x => orSrc(x.text)).join('');
+    if (o.kind !== tab) return '';
+    return orHead(o) + (o.nofile ? `<p class="note">${T('ord_nofile')}</p>` : '') + (o.kind === 'da' ? orDaResult(o) : orFitResult(o));
+  }
+  /* DA: how sure is the app about one line of the order? apply = clear; confirm = show what was read and ask */
+  function orJudge(it) {
+    if (!it.from) return { st: 'confirm', why: 'date' };
+    if (it.total == null || !(C.num(it.total) >= 0)) return { st: 'confirm', why: 'weak' };
+    const pl = C.daOrderPlan(S.rules, it.from, it.total, false);
+    if (pl.err === 'dup') return { st: 'dup' };
+    if (pl.err === 'low' || pl.err === 'pct') { const r = C.daOrderPlan(S.rules, it.from, it.total, true); if (!r.err) return { st: 'confirm', why: 'restart', plan: r, reset: true, cur: r.cur }; }
+    if (pl.err) return { st: pl.err === 'later' ? 'later' : 'bad', plan: pl };
+    if (it.old == null) return { st: 'confirm', why: 'noold', plan: pl, cur: pl.cur };
+    if (Math.abs(C.num(it.old) - pl.cur) > 0.001) return { st: 'confirm', why: 'mismatch', plan: pl, cur: pl.cur };
+    if (it.low) return { st: 'confirm', why: 'weak', plan: pl, cur: pl.cur };
+    return { st: 'apply', plan: pl, cur: pl.cur };
+  }
+  async function orderFile(o) {
+    if (o.fileRec !== undefined) return o.fileRec;
+    let f = null;
+    try { f = await attachFile(o.file); } catch (e) { f = null; o.nofile = true; }
+    if (f && f.none) { f = null; o.nofile = true; }
+    o.fileRec = f; return f;
+  }
+  async function orderRun() {
+    const o = UI.or; if (!o || o.kind !== 'da') return;
+    let blocked = false;
+    for (const it of o.items) {
+      if (it.st === 'done' || it.st === 'dup' || it.st === 'undone') continue;
+      if (blocked) { it.st = 'wait'; continue; }
+      const j = orJudge(it);
+      Object.assign(it, { why: j.why, plan: j.plan, cur: j.cur, restart: !!j.reset });
+      if (j.st === 'dup') { it.st = 'dup'; continue; }
+      if (j.st === 'apply' || (it.force && j.plan && j.st === 'confirm')) {
+        const r = daAddRow({ from: it.from, plan: j.plan, total: it.total, reset: !!j.reset, no: o.head.no, date: o.head.date, file: await orderFile(o) });
+        it.st = 'done'; it.oid = r.oid; it.reset = !!j.reset; continue;
+      }
+      it.st = j.st; if (j.st === 'confirm') blocked = true;
+    }
+  }
+  const orWhy = it => it.why === 'date' ? T('or_why_date') : it.why === 'noold' ? T('or_why_noold').replace('{c}', it.cur)
+    : it.why === 'mismatch' ? T('or_why_mismatch').replace('{o}', it.old).replace('{c}', it.cur) : it.why === 'restart' ? T('or_why_restart').replace('{t}', it.total).replace('{c}', it.cur) : T('or_why_weak');
+  function orNextDa(it, i) {
+    if (it.reset) return `<p class="note">${T('or_rs_note')}</p>`;
+    const f = it.from.slice(0, 7), to = prevMonth(today.slice(0, 7)), hd = `<h3 class="rgrp">${T('or_next_h')}</h3>`;
+    if (f > to) return hd + `<p class="note">${T('or_ar_none')}</p>`;
+    const real = Object.keys(S.months || {}).filter(k => k >= f && k <= to && C.num(S.months[k] && (S.months[k].mode === 'gn' ? S.months[k].basic : S.months[k].e && S.months[k].e.basic)) > 0).length;
+    if (!real) return hd + `<p class="note">${T('or_ar_noent')}</p>`;
+    const r = C.daArrears(S.months, S.rules, { rowFrom: it.from, from: f, to, basic: lastBasic(), pf: S.profile.pf });
+    if (!r.ok || !r.rows.length) return '';
+    return hd + `<p>${T('or_ar_est').replace('{n}', n0(r.net)).replace('{m}', r.rows.length).replace('{a}', moLbl(f)).replace('{b}', moLbl(to))}</p>${r.rows.some(x => x.src === 'fallback') ? `<p class="note">${T('ar_est')}</p>` : ''}<p class="note">${T('or_ar_keep')}</p>
+      <div class="btnrow"><button class="btn small pri" data-act="orar" data-v="${i}">${T('or_ar_btn')}</button></div>`;
+  }
+  function orDaResult(o) {
+    let h = '';
+    o.items.forEach((it, i) => {
+      const d = C.fmtDMY(it.from || '') || '?', btn = (act, k, cls) => `<button class="btn small ${cls || 'ghost'}" data-act="${act}" data-v="${i}">${T(k)}</button>`;
+      if (it.st === 'done') {
+        const msg = it.reset ? T('or_done_rs').replace('{t}', it.total).replace('{d}', d) : T('or_done_da').replace('{o}', it.cur).replace('{t}', it.total).replace('{d}', d);
+        h += `<div class="banner ok"><div><b>${msg}</b></div>${orNextDa(it, i)}<div class="btnrow">${btn('orundo', 'or_undo')}${btn('orcorr', 'or_corr')}</div></div>`;
+      } else if (it.st === 'undone') h += `<p class="note">${d}: ${T('or_undone')}</p>`;
+      else if (it.st === 'dup') h += `<p class="note ok">✓ ${T('or_dup').replace('{d}', d)}</p>`;
+      else if (it.st === 'wait') h += `<p class="note">${d}: ${T('or_wait')}</p>`;
+      else {
+        const why = it.st === 'confirm' ? orWhy(it) : daErr(it.plan || { err: 'date' });
+        h += `<div class="banner warn"><div><b>${T('or_conf_h')}</b></div><p>${T('or_read_as').replace('{d}', d).replace('{o}', orPct(it.old)).replace('{t}', orPct(it.total))}</p><p class="note">${why}</p>${orSrc(it.text)}
+          <div class="btnrow">${it.st === 'confirm' && it.plan ? btn('orapply', it.restart ? 'or_apply_rs' : 'or_apply', 'pri') : ''}${btn('orcorr', 'or_corr')}</div></div>`;
+      }
+    });
+    if (o.skipped && o.skipped.length) h += `<p class="note">${T('or_skip').replace('{n}', o.skipped.length)}</p>`;
+    return h;
+  }
+  /* pay fitment */
+  function orFitJudge(f) {
+    if (!(f.fit > 0) || f.da == null || !f.from) return { st: 'confirm', why: 'fitmiss' };
+    if ((S.rules.fit || []).some(x => x && x.from === f.from && C.num(x.fit) === C.num(f.fit) && C.num(x.da) === C.num(f.da))) return { st: 'dup' };
+    if (!C.fitBase(S.rules).length) return { st: 'confirm', why: 'nobase' };
+    return { st: 'apply' };
+  }
+  async function orderRunFit() {
+    const o = UI.or, f = o.fit, j = orFitJudge(f);
+    o.why = j.why;
+    if (j.st !== 'apply') { o.st = j.st; return; }
+    const L = S.rules.fit || (S.rules.fit = []), last = L.filter(x => x && x.from).sort((a, b) => orSort(a.from, b.from)).pop();
+    let on = f.onDa, guess = false;
+    if (on == null) { on = last ? String(last.onDa || '0') : String(C.mergeRules(S.rules).payFixOn || '0'); guess = true; }
+    const master = f.master && C.masterStages(f.master).length ? f.master : '', file = await orderFile(o), oid = Store.uid(), R = S.rules;
+    const set = { from: f.from, no: o.head.no || '', date: o.head.date || '', da: f.da, fit: f.fit, onDa: on === '1' ? '1' : '0', master, step: '', file, oid, scales: C.fitBase(S.rules) };
+    C.fitKeep(set);
+    o.snap = { payFixDa: R.payFixDa, payFixFit: R.payFixFit, payFixOn: R.payFixOn, payMaster: R.payMaster, payFixOrder: R.payFixOrder };
+    (S.orders || (S.orders = [])).push({ id: oid, title: 'ವೇತನ Fitment ಆದೇಶ · Pay fitment order', no: set.no, date: set.date || set.from, area: 'pay', note: 'DA ' + set.da + '% + fitment ' + set.fit + '%', file });
+    L.push(set); L.sort((a, b) => orSort(a.from, b.from));
+    UI.fs = L.indexOf(set); UI.fxb = '';
+    fitUse(set);
+    Object.assign(o, { st: 'done', set, oid, guess });
+  }
+  function orFitResult(o) {
+    const f = o.fit, d = C.fmtDMY(f.from || '') || '?', btn = (act, k, cls) => `<button class="btn small ${cls || 'ghost'}" data-act="${act}" data-v="0">${T(k)}</button>`;
+    if (o.st === 'undone') return `<p class="note">${T('or_undone')}</p>`;
+    if (o.st === 'dup') return `<p class="note ok">✓ ${T('or_fit_dup').replace('{d}', d)}</p>`;
+    if (o.st === 'done') {
+      const set = o.set, st = fxStart(set);
+      return `<div class="banner ok"><div><b>${T('or_fit_done').replace('{da}', set.da).replace('{f}', set.fit).replace('{d}', d)}</b></div>
+        ${o.guess ? `<p class="note">${T('or_fit_guess').replace('{m}', T(set.onDa === '1' ? 'cs_pr_on1' : 'cs_pr_on0'))}</p>` : ''}
+        <h3 class="rgrp">${T('or_next_h')}</h3>${st.v > 0 ? `<p class="note">${st.note}</p>` : ''}${fxResult(set, st.v)}<p class="note">${T('or_fit_pre')}</p>
+        <div class="btnrow"><button class="btn small pri" data-act="orpr">${T('or_fit_btn')}</button>${btn('orundo', 'or_undo')}${btn('orcorr', 'or_corr')}</div></div>`;
+    }
+    return `<div class="banner warn"><div><b>${T('or_conf_h')}</b></div><p>${T('or_fit_read').replace('{da}', orPct(f.da)).replace('{f}', f.fit > 0 ? f.fit : '?').replace('{d}', d)}</p>
+      <p class="note">${T(o.why === 'nobase' ? 'fit_err_none' : 'or_fit_why')}</p>${orSrc(f.text)}<div class="btnrow">${btn('orcorr', 'or_corr')}</div></div>`;
+  }
+  async function orderPicked(file) {
+    if (!file || OR.busy) return;
+    OR.busy = true; UI.or = null;
+    const say = t => { const e = $('#or-prog'); if (e) e.textContent = t; }, rs = $('#or-res'); if (rs) rs.innerHTML = '';
+    say(T('or_reading'));
+    let rd;
+    try {
+      if (!window.OrderRead) throw new Error('nolib');
+      rd = await OrderRead.readFile(file, { want: ['da', 'fit'], progress: p => {
+        if (p.stage === 'page') say(T('or_pg').replace('{n}', p.page).replace('{N}', p.of));
+        else if (p.stage === 'ocr-start') say(T('or_ocr'));
+        else if (p.stage === 'ocr') say(T('or_ocr') + ' ' + Math.round((p.frac || 0) * 100) + '%');
+      } });
+    } catch (e) { OR.busy = false; UI.or = { err: e && e.message === 'nolib' ? 'nolib' : 'unread', file }; return render(true); }
+    const P = OrderRead.parse(rd.text), o = { file, ocr: !!rd.ocr };
+    UI.or = o;
+    try {
+      if (P.fit.ok || (P.fit.fit > 0 && !P.da.ok)) { o.kind = 'fit'; o.fit = P.fit; o.head = { no: P.fit.no || '', date: P.fit.date || '' }; UI.ss = 'fit'; await orderRunFit(); }
+      else if (P.da.ok) { o.kind = 'da'; o.head = { no: P.da.no || '', date: P.da.date || '' }; o.skipped = P.da.skipped || []; o.items = P.da.items.map(x => Object.assign({}, x, { st: '' })).sort((a, b) => orSort(a.from, b.from)); UI.ss = 'da'; await orderRun(); }
+      else if (P.da.skipped && P.da.skipped.length) { o.kind = 'other'; o.skipped = P.da.skipped; }
+      else o.kind = 'none';
+    } catch (e) { UI.or = { err: 'unread', file }; }
+    OR.busy = false; render(true);
+  }
+  function orderUndo(i) {
+    const o = UI.or; if (!o) return;
+    const freeFile = fl => { if (fl && fl.local && !(S.orders || []).some(z => z.file && z.file.id === fl.id)) FILES.del(fl.id).catch(() => { }); };
+    if (o.kind === 'da') {
+      const it = o.items[i]; if (!it || it.st !== 'done') return;
+      S.rules.da = (S.rules.da || []).filter(r => !(r && r.oid === it.oid));
+      const z = (S.orders || []).find(x => x.id === it.oid); S.orders = (S.orders || []).filter(x => x.id !== it.oid); if (z) freeFile(z.file);
+      it.st = 'undone';
+    } else if (o.kind === 'fit' && o.st === 'done') {
+      const L = S.rules.fit || [], k = L.indexOf(o.set); if (k >= 0) L.splice(k, 1);
+      Object.keys(o.snap).forEach(key => { if (o.snap[key] === undefined) delete S.rules[key]; else S.rules[key] = o.snap[key]; });
+      const z = (S.orders || []).find(x => x.id === o.oid); S.orders = (S.orders || []).filter(x => x.id !== o.oid); if (z) freeFile(z.file);
+      UI.fs = null; UI.fxb = ''; o.st = 'undone';
+    } else return;
+    Store.touch('profile'); Store.save();
+  }
+  /* "Wrong? Correct": what was added is taken back and the typed form opens, filled with what was read */
+  function orderCorrect(i) {
+    const o = UI.or; if (!o) return;
+    if (o.kind === 'da') { const it = o.items[i]; if (!it) return; orderUndo(i); o.pre = { from: it.from || '', pct: it.total, no: o.head.no, date: o.head.date, reset: !!(it.reset || it.restart) }; }
+    else { const f = o.fit; orderUndo(0); o.pre = { from: f.from || '', no: o.head.no, date: o.head.date, da: f.da, fit: f.fit, on: f.onDa, master: f.master || '' }; }
+    o.open = true; render(true);
+    const m = $('#or-man'); if (m && m.scrollIntoView) m.scrollIntoView({ block: 'start' });
   }
 
   /* ---- pay fitment ---- */
@@ -1246,20 +1477,22 @@
     const wef = x => `${C.fmtDMY(x.from)} · DA ${x.da}% · ${T('cs_fit')} ${x.fit}% · ${String(x.onDa) === '1' ? T('cs_pr_on1') : T('cs_pr_on0')}`;
     const list = card(T('fit_h'), `<p class="note">${T('fit_note')}</p>` + L.map((x, i) => `<div class="entry"><div><b>${x.no ? esc(x.no) : '–'}</b> ${x.date ? pill(C.fmtDMY(x.date)) : ''} ${fitInUse(x) ? pill(T('fit_in_use'), 'ok') : ''}
         <div class="mut">${wef(x)}</div>${orderLink(x.file)}</div><button class="btn small${i === k ? ' pri' : ''}" data-act="fsel" data-v="${i}">${i === k ? T('fit_shown') : T('fit_sel')}</button></div>`).join(''));
-    const dflt = (set && set.master) || R.payMaster;
-    const add = card(T('fit_add_h'), `<p class="note">${T('fit_add_note')}</p><div class="grid2">
-        ${dateRaw('nf-from', T('fit_wef'), '')}
-        <label class="f"><span>${T('gov_no')}</span><input type="text" id="nf-no" autocomplete="off"></label>
-        ${dateRaw('nf-dt', T('ord_date'), '')}
-        <label class="f"><span>${T('cs_pr_dam')}</span><input type="text" id="nf-da" inputmode="decimal" autocomplete="off" placeholder="0"></label>
-        <label class="f"><span>${T('cs_pr_fit')}</span><input type="text" id="nf-fit" inputmode="decimal" autocomplete="off" placeholder="0"></label>
-        <label class="f wide"><span>${T('cs_pr_on')}</span><select id="nf-on">${selOpts([['0', T('cs_pr_on0')], ['1', T('cs_pr_on1')]], '0')}</select></label>
-        <label class="f wide"><span>${T('rr_pm')}</span><input type="text" id="nf-master" autocomplete="off" placeholder="${esc(String(dflt).slice(0, 40))}…"></label>
+    const dflt = (set && set.master) || R.payMaster, o = UI.or, pf = o && o.kind === 'fit' && o.pre || null;
+    PEND.fit = pf ? o.file : null;
+    const open = o && (o.open && o.kind === 'fit' || o.err || o.kind === 'none') ? ' open' : '';
+    const add = `<details class="card add" id="or-man"${open}><summary>${T('or_man_h')}</summary><p class="note">${T('fit_add_note')}</p><div class="grid2">
+        ${dateRaw('nf-from', T('fit_wef'), pf ? C.fmtDMY(pf.from || '') : '')}
+        <label class="f"><span>${T('gov_no')}</span><input type="text" id="nf-no" autocomplete="off" value="${esc(pf ? pf.no || '' : '')}"></label>
+        ${dateRaw('nf-dt', T('ord_date'), pf ? C.fmtDMY(pf.date || '') : '')}
+        <label class="f"><span>${T('cs_pr_dam')}</span><input type="text" id="nf-da" inputmode="decimal" autocomplete="off" placeholder="0" value="${esc(pf && pf.da != null ? pf.da : '')}"></label>
+        <label class="f"><span>${T('cs_pr_fit')}</span><input type="text" id="nf-fit" inputmode="decimal" autocomplete="off" placeholder="0" value="${esc(pf && pf.fit != null ? pf.fit : '')}"></label>
+        <label class="f wide"><span>${T('cs_pr_on')}</span><select id="nf-on">${selOpts([['0', T('cs_pr_on0')], ['1', T('cs_pr_on1')]], pf && String(pf.on) === '1' ? '1' : '0')}</select></label>
+        <label class="f wide"><span>${T('rr_pm')}</span><input type="text" id="nf-master" autocomplete="off" placeholder="${esc(String(dflt).slice(0, 40))}…" value="${esc(pf ? pf.master || '' : '')}"></label>
         <label class="f wide"><span>${T('fit_step')}</span><input type="text" id="nf-step" inputmode="decimal" autocomplete="off" placeholder="100"></label></div>
-      <div class="filerow">${fileBtn('nf-file', '📎 ' + T('ord_pick'))}<span class="mut" id="nf-fn">${T('ord_none')}</span></div><p class="note">${pickHint()}</p>
+      <div class="filerow">${fileBtn('nf-file', '📎 ' + T('ord_pick'))}<span class="mut" id="nf-fn">${PEND.fit ? esc(PEND.fit.name) : T('ord_none')}</span></div><p class="note">${pickHint()}</p>
       <label class="chk"><input type="checkbox" id="nf-use" checked> ${T('fit_use')}</label>
-      <button class="btn pri" data-act="fadd">${T('save')}</button>`);
-    if (!set) return list + add;
+      <button class="btn pri" data-act="fadd">${T('save')}</button></details>`;
+    if (!set) return add + list;
     const pre = `R.fit.${k}.`;
     const edit = card((set.no ? esc(set.no) : T('fit_h')), `<div class="grid2">
         ${dateField(pre + 'from', T('fit_wef'))}${textField(pre + 'no', T('gov_no'))}${dateField(pre + 'date', T('ord_date'))}
@@ -1275,7 +1508,7 @@
       + rows.map((r, j) => `<div class="fsb"><div class="fsn"><input type="text" class="fsname" data-p="${pre}scales.${j}.name" data-t="t" value="${esc(r.name)}" autocomplete="off" aria-label="${T('fit_t_name')}"><button class="x" data-act="fsdel" data-v="${j}" aria-label="${T('delete')}">✕</button></div>
         <div class="fsr">${['olo', 'ohi', 'nlo', 'nhi'].map(f => `<input type="text" inputmode="decimal" data-p="${pre}scales.${j}.${f}" data-t="n" value="${esc(r[f])}" autocomplete="off">`).join('')}${ckHtml(r).replace('id="CK"', `id="ck-${j}"`)}</div></div>`).join('')
       + `<div class="btnrow"><button class="btn small" data-act="fsadd">${T('fit_row_add')}</button><button class="btn pri small" data-act="fskeep">${T('fit_keep')}</button></div>`);
-    return list + add + edit + formula + table;
+    return add + list + edit + formula + table;
   }
   function fitLive() {
     const set = (S.rules.fit || [])[fitIdx()]; if (!set) return;
@@ -1302,7 +1535,7 @@
     const L = S.rules.fit || (S.rules.fit = []); L.push(set); L.sort((a, b) => (a.from || '') < (b.from || '') ? -1 : 1);
     UI.fs = L.indexOf(set); UI.fxb = '';
     if ($('#nf-use').checked) fitUse(set);
-    Store.touch('profile'); Store.save(); PEND.fit = null;
+    Store.touch('profile'); Store.save(); PEND.fit = null; UI.or = null;
     toast(nofile ? T('ord_nofile') : T('fit_saved').replace('{n}', n)); render(true);
   }
   async function fitAttach(el) {
@@ -2698,7 +2931,7 @@
   }
 
   /* ================= CALCULATORS, BACKUP, LOCK, RULE SETS (Update 2) ================= */
-  const APP_VER = '2.6';
+  const APP_VER = '2.7';
   /* a private copy that carries its owner's own salary history says so, instead of 'sample data' */
   const MINE = () => !!(window.PERSONAL_SEED && window.PERSONAL_SEED.hist) || !!S.own;
   const plGet = p => { const o = p.split('.').reduce((a, k) => (a == null ? a : a[k]), S.plan || {}); return o == null || o === '' ? '' : o; };
@@ -3821,7 +4054,7 @@
   function viewAbout() {
     const para = t => t.split('\n').map(x => `<p>${esc(x)}</p>`).join('');
     return card(T('about'), `<p>${T('about_text')}</p>${kv(T('ver_h'), APP_VER)}<button class="btn" data-act="updcheck">${T('uc_btn')}</button><p class="note">${T('uc_note')}</p>`)
-      + card(T('ver_log'), `<ul class="vlog">${[['2.6', 13], ['2.5.5', 12], ['2.5.4', 11], ['2.5.3', 10], ['2.5.2', 9], ['2.5.1', 8], ['2.5', 7], ['2.4', 6], ['2.3', 5], ['2.1', 4], ['2.0', 3], ['1.1', 2], ['1.0', 1]].map(x => `<li><b>${x[0]}</b> ${T('ver_' + x[1])}</li>`).join('')}</ul>`)
+      + card(T('ver_log'), `<ul class="vlog">${[['2.7', 14], ['2.6', 13], ['2.5.5', 12], ['2.5.4', 11], ['2.5.3', 10], ['2.5.2', 9], ['2.5.1', 8], ['2.5', 7], ['2.4', 6], ['2.3', 5], ['2.1', 4], ['2.0', 3], ['1.1', 2], ['1.0', 1]].map(x => `<li><b>${x[0]}</b> ${T('ver_' + x[1])}</li>`).join('')}</ul>`)
       + card(T('pv_h'), para(T('pv_text'))) + card(T('tm_h'), para(T('tm_text')));
   }
 
@@ -4023,6 +4256,7 @@
     if (el.id === 'bk-file') return pickBackup(el);
     if (el.id === 'bk-pw-on') { UI.bkpw = el.checked; return render(true); }
     if (el.id === 'nd-file' || el.id === 'nf-file') { const k = el.id === 'nd-file' ? 'da' : 'fit'; PEND[k] = el.files && el.files[0] || null; const nm = $('#' + (k === 'da' ? 'nd-fn' : 'nf-fn')); if (nm) nm.textContent = PEND[k] ? PEND[k].name : T('ord_none'); return; }
+    if (el.id === 'or-file') { const f = el.files && el.files[0]; el.value = ''; return orderPicked(f); }
     if (el.id === 'fs-file') return fitAttach(el);
     if (el.id === 'gw-p') { UI.gwp = el.value; const r = $('#gwRes'); if (r) r.innerHTML = gpPwRes(); return; }
     if (el.dataset && el.dataset.p && /^G\.(rates|ag|open|scale)/.test(el.dataset.p)) { bind(el); Store.save(); return render(true); }
@@ -4070,6 +4304,11 @@
       case 'gapply': gpApply(v); break;
       case 'grate': { const R = S.rules.gpfr || (S.rules.gpfr = {}), r = R.rates || (R.rates = {}), mr = C.mergeRules(S.rules).gpfr.rates, ys = Object.keys(mr).map(Number).sort((a, b) => a - b), ny = ys.length ? ys[ys.length - 1] + 1 : +today.slice(0, 4); r[ny] = ys.length ? mr[ys[ys.length - 1]] : 7.1; Store.touch('profile'); Store.save(); render(true); break; }
       case 'daord': daOrderSave(); break;
+      case 'orpr': { const R = C.mergeRules(S.rules), pl = S.plan || (S.plan = {}), q = pl.pr || (pl.pr = {}); q.dam = String(R.payFixDa); q.fit = String(R.payFixFit); q.on = String(R.payFixOn) === '1' ? '1' : '0'; Store.touch('profile'); Store.save(); UI.tab = 'more'; UI.sub = 'calc'; UI.cs = 'pr'; render(); break; }
+      case 'orundo': orderUndo(+v); toast(T('or_undone')); render(true); break;
+      case 'orcorr': orderCorrect(+v); break;
+      case 'orapply': { const it = UI.or && UI.or.items && UI.or.items[+v]; if (it) { it.force = true; orderRun().then(() => render(true)); } break; }
+      case 'orar': { const it = UI.or && UI.or.items && UI.or.items[+v]; if (!it) break; UI.ar = { row: it.from, from: it.from.slice(0, 7), to: prevMonth(today.slice(0, 7)), basic: lastBasic(), mk: today.slice(0, 7), rec: '' }; UI.tab = 'more'; UI.sub = 'rules'; UI.rs = 'arrears'; render(); break; }
       case 'fsel': UI.fs = +v; UI.fxb = ''; render(true); break;
       case 'fadd': fitAdd(); break;
       case 'fuse': { const st = (S.rules.fit || [])[fitIdx()]; if (st) { fitUse(st); toast(T('fit_used')); render(true); } break; }

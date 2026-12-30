@@ -947,3 +947,14 @@ input[type="time"] { min-height: 44px; }
 .cov { grid-template-columns: minmax(70px, 90px) minmax(0, 1fr) auto; }
 .cov .dots { flex-wrap: wrap; gap: 3px 4px; min-width: 0; }
 .pinwipe{margin-top:8px}.pinwipe summary{cursor:pointer;color:var(--dr);font-weight:600;font-size:14px;padding:6px 0}
+
+/* Service totals: the share of each head, under its amount */
+table.ttab small.xb { display: block; font-size: 11.5px; font-weight: 700; color: var(--acc); line-height: 1.2; margin-top: 1px; }
+table.ttab th small { font-weight: 600; opacity: .8; }
+
+/* 2.7: order reading */
+.orsrc { font-style: italic; overflow-wrap: anywhere; }
+.banner > p { margin: 0; }
+.banner h3.rgrp { margin: 2px 0 0; }
+.banner .btnrow { margin-top: 2px; }
+details#or-man > .note:first-of-type { margin-top: 0; }
