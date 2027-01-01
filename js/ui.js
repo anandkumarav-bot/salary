@@ -1312,7 +1312,7 @@
       if (j.st === 'dup') { it.st = 'dup'; continue; }
       if (j.st === 'apply' || (it.force && j.plan && j.st === 'confirm')) {
         const r = daAddRow({ from: it.from, plan: j.plan, total: it.total, reset: !!j.reset, no: o.head.no, date: o.head.date, file: await orderFile(o) });
-        it.st = 'done'; it.oid = r.oid; it.reset = !!j.reset; continue;
+        it.st = 'done'; it.oid = r.oid; it.reset = !!j.reset; refreshNow(); autoArrears(it); continue;
       }
       it.st = j.st; if (j.st === 'confirm') blocked = true;
     }
@@ -1336,7 +1336,7 @@
       const d = C.fmtDMY(it.from || '') || '?', btn = (act, k, cls) => `<button class="btn small ${cls || 'ghost'}" data-act="${act}" data-v="${i}">${T(k)}</button>`;
       if (it.st === 'done') {
         const msg = it.reset ? T('or_done_rs').replace('{t}', it.total).replace('{d}', d) : T('or_done_da').replace('{o}', it.cur).replace('{t}', it.total).replace('{d}', d);
-        h += `<div class="banner ok"><div><b>${msg}</b></div>${orNextDa(it, i)}<div class="btnrow">${btn('orundo', 'or_undo')}${btn('orcorr', 'or_corr')}</div></div>`;
+        h += `<div class="banner ok"><div><b>${msg}</b></div>${it.arr ? `<p>✓ DA arrears ತಾನಾಗಿ ${mName(it.arr.mk)} ${it.arr.mk.slice(0, 4)} ತಿಂಗಳಿಗೆ ಸೇರಿದೆ: net ₹${n0(it.arr.net)}. ಹಿಂದಿನ ತಿಂಗಳುಗಳ entries ಪರಿಶೀಲಿಸಿ.</p>` : orNextDa(it, i)}<div class="btnrow">${btn('orundo', 'or_undo')}${btn('orcorr', 'or_corr')}</div></div>`;
       } else if (it.st === 'undone') h += `<p class="note">${d}: ${T('or_undone')}</p>`;
       else if (it.st === 'dup') h += `<p class="note ok">✓ ${T('or_dup').replace('{d}', d)}</p>`;
       else if (it.st === 'wait') h += `<p class="note">${d}: ${T('or_wait')}</p>`;
@@ -1417,6 +1417,7 @@
     if (o.kind === 'da') {
       const it = o.items[i]; if (!it || it.st !== 'done') return;
       S.rules.da = (S.rules.da || []).filter(r => !(r && r.oid === it.oid));
+      dropArrears(it.oid); delete it.arr; refreshNow();
       const z = (S.orders || []).find(x => x.id === it.oid); S.orders = (S.orders || []).filter(x => x.id !== it.oid); if (z) freeFile(z.file);
       it.st = 'undone';
     } else if (o.kind === 'fit' && o.st === 'done') {
@@ -2529,10 +2530,63 @@
   }
   /* A month that has no entry yet is created with its regular pay (basic from the service record, then DA, HRA, NPS ... from the rules),
      so that an arrear or an encashment added to it shows up next to a normal salary and not on its own. */
+  /* ---------- annual increment (1 July) ---------- */
+  const monthBasic = m => m && m.mode !== 'gn' ? C.num(m.e && m.e.basic) : 0;
+  /* the basic for a month: the last month before it, moved up one stage of the master scale for every 1 July passed since;
+     a later entry of the service record wins */
+  function incBasic(mk) {
+    const k = Object.keys(S.months).filter(x => x < mk && monthBasic(S.months[x]) > 0).sort().pop();
+    const svc = (S.service || []).filter(x => x && x.date && C.num(x.basic) > 0 && x.date <= mk + '-31').map(x => x.date).sort().pop();
+    if (!k || (svc && svc > k + '-31')) return { basic: C.basicOn(S.service, mk), n: 0, from: k };
+    const fit = (S.rules.fit || []).slice(-1)[0] || {};
+    const p = k >= '2024-07' ? C.projectBasic(monthBasic(S.months[k]), k + '-01', mk + '-01', { stages: C.masterStages(fit.master || C.FIT_2024.master).join(' ') }) : { basic: monthBasic(S.months[k]), n: 0 };
+    return { basic: p.basic, n: p.n, from: k };
+  }
+  /* when a July has passed and this month has no entry yet, it is made from the last month with the new basic */
+  function autoIncMonth() {
+    try { if (!localStorage.getItem('salrec.own.v1') && !localStorage.getItem('salrec.real.v1')) return; } catch (e) { return; }
+    const mk = today.slice(0, 7); if (S.months[mk]) return;
+    const x = incBasic(mk); if (!x.n) return;
+    const c = JSON.parse(JSON.stringify(S.months[x.from])); if (c.e) { c.e.arr = ''; c.e.basic = x.basic; } c.ex = []; c.rc = []; c.bank = ''; delete c.lock;
+    S.months[mk] = c; autoFill(c, '', mk, true); Store.touch('m:' + mk); Store.save();
+    toast('ವಾರ್ಷಿಕ increment ಸೇರಿದೆ: Basic ₹' + n0(x.basic) + ' (ಆದೇಶದೊಂದಿಗೆ ಹೋಲಿಸಿ)');
+  }
+  /* ---------- DA arrears added by themselves when the DA order is read ---------- */
+  /* this month's automatic figures follow the new DA rate (typed figures stay as they are) */
+  function refreshNow() {
+    const mk = today.slice(0, 7), m = S.months[mk];
+    if (!m || m.lock || m.mode === 'gn' || (m.ex || []).some(x => x.oid)) return;
+    autoFill(m, '', mk); Store.touch('m:' + mk); Store.save();
+  }
+  function autoArrears(it) {
+    const f = it.from.slice(0, 7), to = prevMonth(today.slice(0, 7)), mk = today.slice(0, 7);
+    if (it.reset || f > to) return;
+    if (Object.values(S.months).some(m => (m.ex || []).some(x => x.oid === it.oid))) return;
+    if (!Object.keys(S.months).some(k => k >= f && k <= to && (monthBasic(S.months[k]) > 0 || (S.months[k].mode === 'gn' && C.num(S.months[k].basic) > 0)))) return;
+    const r = C.daArrears(S.months, S.rules, { rowFrom: it.from, from: f, to, basic: lastBasic(), pf: S.profile.pf });
+    if (!r.ok || !r.rows.length || !r.gross) return;
+    const old = S.months[mk]; if (old && (old.mode === 'gn' || old.lock)) return;
+    const m = ensureMonth(mk); m.e = m.e || {}; m.d = m.d || {}; m.ex = m.ex || []; m.au = m.au || {};
+    m.ex.push({ n: `${T('ex_daar')} (${moLbl(r.rows[0].mk)} – ${moLbl(r.rows[r.rows.length - 1].mk)})`, a: r.gross, oid: it.oid, nps: r.nps, enps: r.enps });
+    if (r.nps) { m.d.nps = C.num(m.d.nps) + r.nps; delete m.au.nps; }
+    if (r.enps) { m.enps = C.num(m.enps) + r.enps; delete m.au.enps; }
+    it.arr = { mk, net: r.net };
+    Store.touch('m:' + mk); Store.save();
+  }
+  function dropArrears(oid) {
+    Object.keys(S.months).forEach(k => {
+      const m = S.months[k];
+      (m.ex || []).filter(x => x.oid === oid).forEach(x => {
+        if (x.nps) m.d.nps = C.num(m.d.nps) - x.nps;
+        if (x.enps) m.enps = C.num(m.enps) - x.enps;
+        m.ex.splice(m.ex.indexOf(x), 1); Store.touch('m:' + k);
+      });
+    });
+  }
   function ensureMonth(mk) {
     let m = S.months[mk]; if (m) return m;
     m = S.months[mk] = { mode: 'parts', e: {}, d: {}, ex: [], rc: [] };
-    const b = C.basicOn(S.service, mk) || C.num(lastBasic());
+    const b = incBasic(mk).basic || C.num(lastBasic());
     if (b > 0) { m.e.basic = b; autoFill(m, '', mk); }
     Store.touch('m:' + mk);
     return m;
@@ -2933,7 +2987,7 @@
   }
 
   /* ================= CALCULATORS, BACKUP, LOCK, RULE SETS (Update 2) ================= */
-  const APP_VER = '2.7.1';
+  const APP_VER = '2.8';
   /* a private copy that carries its owner's own salary history says so, instead of 'sample data' */
   const MINE = () => !!(window.PERSONAL_SEED && window.PERSONAL_SEED.hist) || !!S.own;
   const plGet = p => { const o = p.split('.').reduce((a, k) => (a == null ? a : a[k]), S.plan || {}); return o == null || o === '' ? '' : o; };
@@ -4056,7 +4110,7 @@
   function viewAbout() {
     const para = t => t.split('\n').map(x => `<p>${esc(x)}</p>`).join('');
     return card(T('about'), `<p>${T('about_text')}</p>${kv(T('ver_h'), APP_VER)}<button class="btn" data-act="updcheck">${T('uc_btn')}</button><p class="note">${T('uc_note')}</p>`)
-      + card(T('ver_log'), `<ul class="vlog">${[['2.7.1', 15], ['2.7', 14], ['2.6', 13], ['2.5.5', 12], ['2.5.4', 11], ['2.5.3', 10], ['2.5.2', 9], ['2.5.1', 8], ['2.5', 7], ['2.4', 6], ['2.3', 5], ['2.1', 4], ['2.0', 3], ['1.1', 2], ['1.0', 1]].map(x => `<li><b>${x[0]}</b> ${T('ver_' + x[1])}</li>`).join('')}</ul>`)
+      + card(T('ver_log'), `<ul class="vlog">${[['2.8', 16], ['2.7.1', 15], ['2.7', 14], ['2.6', 13], ['2.5.5', 12], ['2.5.4', 11], ['2.5.3', 10], ['2.5.2', 9], ['2.5.1', 8], ['2.5', 7], ['2.4', 6], ['2.3', 5], ['2.1', 4], ['2.0', 3], ['1.1', 2], ['1.0', 1]].map(x => `<li><b>${x[0]}</b> ${T('ver_' + x[1])}</li>`).join('')}</ul>`)
       + card(T('pv_h'), para(T('pv_text'))) + card(T('tm_h'), para(T('tm_text')));
   }
 
@@ -4464,6 +4518,7 @@
         const go = () => {
           const old = S.months[mk] ? JSON.stringify(S.months[mk]) : null;
           const c = JSON.parse(JSON.stringify(pm)); if (c.e) c.e.arr = ''; c.ex = []; c.bank = ''; delete c.lock;
+          const up = incBasic(mk); if (up.n && up.from === pk && c.e) { c.e.basic = up.basic; autoFill(c, '', mk, true); }
           S.months[mk] = c; Store.touch('m:' + mk); Store.save(); UI.cpUndo = { mk, old, now: JSON.stringify(c) }; toast(T('copied')); render(true);
         };
         if (S.months[mk]) ask(T('copy_ask'), go); else go();
@@ -4558,6 +4613,7 @@
     window.addEventListener('popstate', onPop);
     let hiddenAt = 0;
     document.addEventListener('visibilitychange', () => { if (document.hidden && window.Face) Face.stop(); if (document.hidden) hiddenAt = Date.now(); else if (hasPin() && hiddenAt && Date.now() - hiddenAt > 60000) showLock(); });
+    autoIncMonth();
     render();
     if (hasPin()) showLock();
     Store.connect();

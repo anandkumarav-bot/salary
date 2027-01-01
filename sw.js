@@ -1,7 +1,7 @@
 /* Keeps the app's own files on the phone so it opens without internet.
    Only app files are cached here; the salary entries live in the phone's storage (localStorage) and are never touched by this file.
    Online: the newest files are fetched first, always checked with the server (so an update arrives, also on a refresh); offline: the kept copy is used. */
-const VER = 'salrec-2.7.1';
+const VER = 'salrec-2.8';
 const CORE = ['./', 'index.html', 'manifest.webmanifest', 'css/fonts.css', 'css/style.css',
   'js/i18n.js', 'js/calc.js', 'js/personal.js', 'js/store.js', 'js/pdf.js', 'js/orderread.js', 'lib/pdfjs/pdf.min.js', 'lib/pdfjs/pdf.worker.min.js', 'js/face.js', 'js/xlimport.js', 'js/ui.js',
   'lib/xlsx.full.min.js', 'lib/qrcode.js', 'lib/html2canvas.min.js', 'lib/jspdf.umd.min.js',

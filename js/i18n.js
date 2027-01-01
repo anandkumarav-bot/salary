@@ -1169,6 +1169,7 @@ var K = {
   or_fit_btn: ["ನನ್ನ ವೇತನ ನಿರ್ಧರಣೆ ನೋಡಿ ›", "Fix my pay ›"],
   or_fit_read: ["ನಾನು ಓದಿದ್ದು: DA {da}% ವಿಲೀನ · Fitment {f}% · {d} ರಿಂದ", "What I read: DA {da}% merged · fitment {f}% · from {d}"],
   or_fit_why: ["ಎಲ್ಲಾ ವಿವರ (ದಿನಾಂಕ, DA %, Fitment %) ಸ್ಪಷ್ಟವಾಗಿ ಸಿಗಲಿಲ್ಲ — ಏನೂ ಸೇರಿಸಿಲ್ಲ.", "Not all the details (date, DA %, fitment %) were clear — nothing was added."],
+  ver_16: ["ಜುಲೈ ವಾರ್ಷಿಕ increment ತಾನಾಗಿ ಸೇರುತ್ತದೆ; DA ಆದೇಶ upload ಮಾಡಿದರೆ arrears ತಾನಾಗಿ ಸೇರುತ್ತದೆ", "The July increment is added by itself; DA arrears are added when the DA order is uploaded"],
   ver_15: ["ಮುಖ ಪರೀಕ್ಷೆ: ಜೀವಂತ ಪರೀಕ್ಷೆ ಒಂದೇ ಸಲ (ಕಣ್ಣು ಮುಚ್ಚಿ ತೆರೆಯಿರಿ ಅಥವಾ ತಲೆ ತಿರುಗಿಸಿ), ದೂರದ ಸೂಚನೆ (ಹತ್ತಿರ / ದೂರ) ಮತ್ತು ಬಣ್ಣದ ಅಂಡಾಕಾರ, ತಲೆ ವಾಲಿದರೂ ಗುರುತಿಸುತ್ತದೆ.", "Face check: the live-person test is asked once (close and open your eyes, or turn your head), distance guidance (closer / back) with a coloured oval, and it still works when the head is tilted."],
   ver_14: ["DA ಮತ್ತು Fitment ಆದೇಶದ PDF/ಫೋಟೋ ಅಪ್‌ಲೋಡ್ ಮಾಡಿದರೆ ಆ್ಯಪ್ ತಾನೇ ಓದಿ ಸೇರಿಸುತ್ತದೆ (Undo ಇದೆ); ವಾರ್ಷಿಕ ವೇತನ ವಿವರ ಮತ್ತು ಸೇವೆಯ ಒಟ್ಟು.", "Upload a DA or fitment order (PDF or photo) and the app reads and adds it by itself, with Undo; Yearly Statement and whole-service totals."],
   ver_13: ["ಆದೇಶದ PDF ಈಗ ಫೋನ್‌ನಲ್ಲೇ ಉಳಿಯುತ್ತದೆ; ಹೊಸ ವೇತನ ಶ್ರೇಣಿಯಲ್ಲಿ DA ಮತ್ತೆ ಶುರುವಾದರೆ DA ಆದೇಶ ಸೇರಿಸಬಹುದು", "Order PDFs are now kept on the phone; a DA order can start DA afresh after a new pay scale"],
